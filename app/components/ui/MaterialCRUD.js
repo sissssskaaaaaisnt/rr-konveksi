@@ -32,6 +32,13 @@ function getHargaBahan(item) {
   return Number(item?.harga ?? 0) || 0;
 }
 
+function slugifyMaterialName(str = '') {
+  return String(str)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 function getGambarMaterial(item) {
   const raw =
     item?.gambar ??
@@ -41,36 +48,50 @@ function getGambarMaterial(item) {
     item?.image ??
     '';
 
-  if (typeof raw !== 'string') return '';
-  const trimmed = raw.trim();
-  if (!trimmed) return '';
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (trimmed) {
+      if (
+        trimmed.startsWith('data:image/') ||
+        trimmed.startsWith('http://') ||
+        trimmed.startsWith('https://')
+      ) {
+        return trimmed;
+      }
 
-  if (
-    trimmed.startsWith('data:image/') ||
-    trimmed.startsWith('http://') ||
-    trimmed.startsWith('https://')
-  ) {
-    return trimmed;
+      let cleanPath = trimmed.replace(/^\/+/, '');
+      if (cleanPath.startsWith('public/')) {
+        cleanPath = cleanPath.slice('public/'.length);
+      }
+
+      if (cleanPath.startsWith('images/material/')) {
+        return `/${cleanPath}`;
+      }
+
+      if (cleanPath.startsWith('material/')) {
+        return `/images/${cleanPath}`;
+      }
+
+      if (cleanPath.includes('/')) {
+        return `/${cleanPath}`;
+      }
+
+      return `/images/material/${cleanPath}`;
+    }
   }
 
-  let cleanPath = trimmed.replace(/^\/+/, '');
-  if (cleanPath.startsWith('public/')) {
-    cleanPath = cleanPath.slice('public/'.length);
-  }
+  const slug = slugifyMaterialName(item?.id || item?.nama || '');
+  if (!slug) return '';
 
-  if (cleanPath.startsWith('images/material/')) {
-    return `/${cleanPath}`;
-  }
+  const aliasMap = {
+    'american-drill': 'amerikan-drill.jpg',
+    'cotton-combed-24s': '24s.jpg',
+    'cotton-combed-30s': '30s.jpg',
+    ripstop: 'ribstob.jpg',
+  };
 
-  if (cleanPath.startsWith('material/')) {
-    return `/images/${cleanPath}`;
-  }
-
-  if (cleanPath.includes('/')) {
-    return `/${cleanPath}`;
-  }
-
-  return `/images/material/${cleanPath}`;
+  const file = aliasMap[slug] || `${slug}.jpg`;
+  return `/images/material/${file}`;
 }
 
 function getFallbackImageCandidates(src) {
@@ -100,7 +121,6 @@ export default function MaterialCRUD({ role = 'admin' }) {
   const [editingItem, setEditingItem] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const [formError, setFormError] = useState('');
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const [formData, setFormData] = useState({
     id: '',
@@ -192,7 +212,6 @@ export default function MaterialCRUD({ role = 'admin' }) {
 
   const handleTambah = () => {
     setEditingItem(null);
-    setConfirmDelete(false);
     setFormError('');
     setFormData({
       id: '',
@@ -206,7 +225,6 @@ export default function MaterialCRUD({ role = 'admin' }) {
 
   const handleEdit = (item) => {
     setEditingItem(item);
-    setConfirmDelete(false);
     setFormError('');
     setFormData({
       id: item.id,
@@ -221,7 +239,6 @@ export default function MaterialCRUD({ role = 'admin' }) {
   const closeModal = () => {
     setShowModal(false);
     setEditingItem(null);
-    setConfirmDelete(false);
     setFormError('');
   };
 
@@ -252,7 +269,9 @@ export default function MaterialCRUD({ role = 'admin' }) {
         nama: formData.nama.trim(),
         deskripsi: formData.deskripsi.trim(),
         gambar: formData.gambar.trim(),
-        ...(editingItem ? { isArchived: Boolean(formData.archived) } : { isArchived: false }),
+        ...(editingItem
+          ? { isArchived: Boolean(formData.archived) }
+          : { isArchived: false }),
       };
 
       const url = editingItem
@@ -302,33 +321,6 @@ export default function MaterialCRUD({ role = 'admin' }) {
     }
   };
 
-  const handleHapusPermanen = async () => {
-    if (!editingItem) return;
-    if (!isOwner) {
-      setFormError('Hanya Owner yang bisa menghapus material permanen.');
-      return;
-    }
-
-    setIsSaving(true);
-    setFormError('');
-    try {
-      const res = await fetch(`/api/material/${editingItem.id}`, {
-        method: 'DELETE',
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        throw new Error(data?.error || 'Gagal menghapus material.');
-      }
-
-      await fetchMaterial();
-      closeModal();
-    } catch (error) {
-      setFormError(error.message || 'Terjadi kesalahan saat menghapus.');
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
   return (
     <div className="w-full space-y-5">
       <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
@@ -337,7 +329,7 @@ export default function MaterialCRUD({ role = 'admin' }) {
             Katalog Material ({isOwner ? 'Owner' : 'Admin'})
           </h1>
           <p className="text-xs text-slate-500">
-            Kelola daftar bahan/material, arsip, edit detail, maupun hapus permanen.
+            Kelola daftar bahan/material, arsip, maupun edit detail katalog.
           </p>
         </div>
 

@@ -45,6 +45,14 @@ function getHargaProduk(item) {
   return Number(item?.harga ?? item?.price ?? 0) || 0;
 }
 
+function slugifyProductName(str = '') {
+  return String(str)
+    .toLowerCase()
+    .replace(/\(.*?\)/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 function getGambarProduk(item) {
   const raw =
     item?.gambar ??
@@ -54,36 +62,53 @@ function getGambarProduk(item) {
     item?.image ??
     '';
 
-  if (typeof raw !== 'string') return '';
-  const trimmed = raw.trim();
-  if (!trimmed) return '';
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (trimmed) {
+      if (
+        trimmed.startsWith('data:image/') ||
+        trimmed.startsWith('http://') ||
+        trimmed.startsWith('https://')
+      ) {
+        return trimmed;
+      }
 
-  if (
-    trimmed.startsWith('data:image/') ||
-    trimmed.startsWith('http://') ||
-    trimmed.startsWith('https://')
-  ) {
-    return trimmed;
+      let cleanPath = trimmed.replace(/^\/+/, '');
+      if (cleanPath.startsWith('public/')) {
+        cleanPath = cleanPath.slice('public/'.length);
+      }
+
+      if (cleanPath.startsWith('images/produk/')) {
+        return `/${cleanPath}`;
+      }
+
+      if (cleanPath.startsWith('produk/')) {
+        return `/images/${cleanPath}`;
+      }
+
+      if (cleanPath.includes('/')) {
+        return `/${cleanPath}`;
+      }
+
+      return `/images/produk/${cleanPath}`;
+    }
   }
 
-  let cleanPath = trimmed.replace(/^\/+/, '');
-  if (cleanPath.startsWith('public/')) {
-    cleanPath = cleanPath.slice('public/'.length);
-  }
+  const slug = slugifyProductName(item?.id || item?.nama || '');
+  if (!slug) return '';
 
-  if (cleanPath.startsWith('images/produk/')) {
-    return `/${cleanPath}`;
-  }
+  const aliasMap = {
+    'coach-jaket': 'coach-jaket.jpg',
+    'jaket-bomber': 'jaket-bomber.jpg',
+    'jaket-varsity': 'jaket-varsity.jpg',
+    'jaket-parka': 'parka.jpg',
+    'polo-shirt': 'polo-shirt.jpg',
+    'jersey-full-printing': 'jersey.jpg',
+    'pdh-pakaian-dinas-harian': 'pdh.jpg',
+  };
 
-  if (cleanPath.startsWith('produk/')) {
-    return `/images/${cleanPath}`;
-  }
-
-  if (cleanPath.includes('/')) {
-    return `/${cleanPath}`;
-  }
-
-  return `/images/produk/${cleanPath}`;
+  const file = aliasMap[slug] || `${slug}.jpg`;
+  return `/images/produk/${file}`;
 }
 
 function getFallbackImageCandidates(src) {
@@ -92,9 +117,7 @@ function getFallbackImageCandidates(src) {
   if (!match) return [];
   const [, base, ext] = match;
   const variants = ['.jpg', '.JPG', '.jpeg', '.JPEG', '.png', '.PNG', '.webp', '.WEBP'];
-  return variants
-    .filter((v) => v !== ext)
-    .map((v) => `${base}${v}`);
+  return variants.filter((v) => v !== ext).map((v) => `${base}${v}`);
 }
 
 export default function ProdukCRUD({ role = 'admin' }) {
@@ -109,7 +132,6 @@ export default function ProdukCRUD({ role = 'admin' }) {
   const [search, setSearch] = useState('');
   const [kategoriFilter, setKategoriFilter] = useState('all');
 
-  // Modal Tambah / Edit
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -123,13 +145,10 @@ export default function ProdukCRUD({ role = 'admin' }) {
     bahan: '',
     deskripsi: '',
     gambar: '',
-    isArchived: false, // 👈 Menggunakan standar database
+    isArchived: false,
   });
 
-  // 👇 CEK STATUS DARI DATABASE
-  const isArchived = (item) => {
-    return Boolean(item?.isArchived);
-  };
+  const isArchived = (item) => Boolean(item?.isArchived);
 
   const fetchProducts = async () => {
     setIsLoading(true);
@@ -197,7 +216,9 @@ export default function ProdukCRUD({ role = 'admin' }) {
   const handleImageError = (itemId, originalSrc) => {
     const candidates = getFallbackImageCandidates(originalSrc);
     const currentOverride = imageOverrides[itemId];
-    const nextCandidate = candidates.find((c) => c !== currentOverride && c !== originalSrc);
+    const nextCandidate = candidates.find(
+      (c) => c !== currentOverride && c !== originalSrc
+    );
 
     if (nextCandidate) {
       setImageOverrides((prev) => ({ ...prev, [itemId]: nextCandidate }));
@@ -280,7 +301,7 @@ export default function ProdukCRUD({ role = 'admin' }) {
         harga: hargaNum,
         deskripsi: formData.deskripsi.trim(),
         gambar: formData.gambar.trim(),
-        isArchived: formData.isArchived, // 👈 Kirim status ke API
+        isArchived: formData.isArchived,
       };
 
       const url = editingProduct
@@ -308,11 +329,9 @@ export default function ProdukCRUD({ role = 'admin' }) {
     }
   };
 
-  // 👇 FUNGSI ARSIP LANGSUNG KE DATABASE
   const handleToggleArchive = async (item) => {
     const nextArchived = !isArchived(item);
-    
-    // Optimistic update (UI langsung berubah tanpa nunggu database)
+
     setProducts((prev) =>
       prev.map((p) => (p.id === item.id ? { ...p, isArchived: nextArchived } : p))
     );
@@ -325,10 +344,8 @@ export default function ProdukCRUD({ role = 'admin' }) {
       });
 
       if (!res.ok) throw new Error('Gagal mengubah status arsip.');
-      // Data akan otomatis sinkron saat pindah tab atau fetch ulang
     } catch (err) {
       alert(err.message);
-      // Kembalikan ke state semula jika gagal
       setProducts((prev) =>
         prev.map((p) => (p.id === item.id ? { ...p, isArchived: !nextArchived } : p))
       );
@@ -359,7 +376,6 @@ export default function ProdukCRUD({ role = 'admin' }) {
 
   return (
     <div className="space-y-5">
-      {/* HEADER */}
       <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-xl font-extrabold text-slate-900">
@@ -379,7 +395,6 @@ export default function ProdukCRUD({ role = 'admin' }) {
         </button>
       </div>
 
-      {/* TAB AKTIF / ARSIP + FILTER & PENCARIAN */}
       <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-2">
           <button
@@ -440,7 +455,6 @@ export default function ProdukCRUD({ role = 'admin' }) {
         </div>
       )}
 
-      {/* GRID DAFTAR PRODUK ALA SHOPEE */}
       {isLoading ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-xs font-semibold text-slate-500">
           Memuat katalog dari database...
@@ -503,7 +517,6 @@ export default function ProdukCRUD({ role = 'admin' }) {
                   </div>
                 </div>
 
-                {/* AKSI EDIT & ARSIP */}
                 <div className="grid grid-cols-2 gap-1.5 border-t border-slate-100 bg-slate-50/70 p-2">
                   <button
                     type="button"
@@ -535,7 +548,6 @@ export default function ProdukCRUD({ role = 'admin' }) {
         </div>
       )}
 
-      {/* MODAL TAMBAH / EDIT (DENGAN HAPUS PERMANEN DI DALAM EDIT) */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
@@ -684,7 +696,6 @@ export default function ProdukCRUD({ role = 'admin' }) {
                 </button>
               </div>
 
-              {/* HAPUS PERMANEN DI DALAM MODAL EDIT */}
               {editingProduct && (
                 <div className="mt-4 border-t border-slate-100 pt-4">
                   {!confirmDelete ? (
