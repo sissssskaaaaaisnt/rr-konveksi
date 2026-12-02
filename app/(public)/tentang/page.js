@@ -12,6 +12,8 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 
+export const dynamic = 'force-dynamic';
+
 const CONTACTS = {
   waAdmin: 'https://wa.me/6285920577796',
   waOwner: 'https://wa.me/6285231404820',
