@@ -14,6 +14,30 @@ import {
   Image as ImageIcon,
 } from 'lucide-react';
 
+const MATERIAL_IMAGE_MAP = {
+  '24s': '/images/material/24s.jpg',
+  'cotton-combed-24s': '/images/material/24s.jpg',
+  '30s': '/images/material/30s.jpg',
+  'cotton-combed-30s': '/images/material/30s.jpg',
+  'amerikan-drill': '/images/material/amerikan-drill.jpg',
+  'american-drill': '/images/material/amerikan-drill.jpg',
+  catton: '/images/material/catton.jpg',
+  cotton: '/images/material/catton.jpg',
+  'catton-fleece': '/images/material/catton-fleece.jpg',
+  fleece: '/images/material/catton-fleece.jpg',
+  cvc: '/images/material/cvc.jpg',
+  embosh: '/images/material/embosh.jpg',
+  'japan-drill': '/images/material/japan-drill.jpg',
+  'micro-s': '/images/material/micro-s.jpg',
+  milano: '/images/material/milano.jpg',
+  'milky-taslan': '/images/material/milky-taslan.jpg',
+  taslan: '/images/material/milky-taslan.jpg',
+  'nagata-drill': '/images/material/nagata-drill.jpg',
+  pe: '/images/material/pe.jpg',
+  ribstob: '/images/material/ribstob.jpg',
+  ripstop: '/images/material/ribstob.jpg',
+};
+
 function formatRupiah(n) {
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
@@ -64,6 +88,13 @@ function getGambarMaterial(item) {
         cleanPath = cleanPath.slice('public/'.length);
       }
 
+      const fileOnly = cleanPath.split('/').pop()?.toLowerCase() || '';
+      const baseName = fileOnly.replace(/\.[a-z0-9]+$/, '');
+
+      if (MATERIAL_IMAGE_MAP[baseName]) {
+        return MATERIAL_IMAGE_MAP[baseName];
+      }
+
       if (cleanPath.startsWith('images/material/')) {
         return `/${cleanPath}`;
       }
@@ -81,26 +112,17 @@ function getGambarMaterial(item) {
   }
 
   const slug = slugifyMaterialName(item?.id || item?.nama || '');
-  if (!slug) return '';
+  if (slug && MATERIAL_IMAGE_MAP[slug]) {
+    return MATERIAL_IMAGE_MAP[slug];
+  }
 
-  const aliasMap = {
-    'american-drill': 'amerikan-drill.jpg',
-    'cotton-combed-24s': '24s.jpg',
-    'cotton-combed-30s': '30s.jpg',
-    ripstop: 'ribstob.jpg',
-  };
+  for (const [key, path] of Object.entries(MATERIAL_IMAGE_MAP)) {
+    if (slug.includes(key)) {
+      return path;
+    }
+  }
 
-  const file = aliasMap[slug] || `${slug}.jpg`;
-  return `/images/material/${file}`;
-}
-
-function getFallbackImageCandidates(src) {
-  if (!src || src.startsWith('data:image/') || src.startsWith('http')) return [];
-  const match = src.match(/^(.*?)(\.[a-zA-Z0-9]+)$/);
-  if (!match) return [];
-  const [, base, ext] = match;
-  const variants = ['.jpg', '.JPG', '.jpeg', '.JPEG', '.png', '.PNG', '.webp', '.WEBP'];
-  return variants.filter((v) => v !== ext).map((v) => `${base}${v}`);
+  return '';
 }
 
 export default function MaterialCRUD({ role = 'admin' }) {
@@ -196,18 +218,8 @@ export default function MaterialCRUD({ role = 'admin' }) {
     });
   }, [materials, viewTab, search]);
 
-  const handleImageError = (itemId, originalSrc) => {
-    const candidates = getFallbackImageCandidates(originalSrc);
-    const currentOverride = imageOverrides[itemId];
-    const nextCandidate = candidates.find(
-      (c) => c !== currentOverride && c !== originalSrc
-    );
-
-    if (nextCandidate) {
-      setImageOverrides((prev) => ({ ...prev, [itemId]: nextCandidate }));
-    } else {
-      setBrokenImages((prev) => ({ ...prev, [itemId]: true }));
-    }
+  const handleImageError = (itemId) => {
+    setBrokenImages((prev) => ({ ...prev, [itemId]: true }));
   };
 
   const handleTambah = () => {
@@ -421,7 +433,7 @@ export default function MaterialCRUD({ role = 'admin' }) {
                       <img
                         src={activeSrc}
                         alt={item.nama}
-                        onError={() => handleImageError(item.id, baseSrc)}
+                        onError={() => handleImageError(item.id)}
                         className="h-full w-full object-cover transition duration-300 group-hover:scale-103"
                       />
                     ) : (

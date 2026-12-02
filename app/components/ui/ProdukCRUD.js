@@ -26,6 +26,21 @@ const KATEGORI_LIST = [
   'Lainnya',
 ];
 
+const DEFAULT_PRODUCT_IMAGE = '/images/produk/default.jpg';
+
+const PRODUCT_IMAGE_MAP = {
+  almameter: '/images/produk/almameter.jpg',
+  'coach-jaket': '/images/produk/coach-jaket.jpg',
+  coach: '/images/produk/coach-jaket.jpg',
+  'jaket-varsity': '/images/produk/jaket-varsity.jpg',
+  varsity: '/images/produk/jaket-varsity.jpg',
+  pdh: '/images/produk/pdh.jpg',
+  'pdh-pakaian-dinas-harian': '/images/produk/pdh.jpg',
+  'polo-shirt': '/images/produk/polo.jpg',
+  polo: '/images/produk/polo.jpg',
+  rompi: '/images/produk/rompi.jpg',
+};
+
 function formatRupiah(n) {
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
@@ -78,46 +93,38 @@ function getGambarProduk(item) {
         cleanPath = cleanPath.slice('public/'.length);
       }
 
+      const fileOnly = cleanPath.split('/').pop()?.toLowerCase() || '';
+      const baseName = fileOnly.replace(/\.[a-z0-9]+$/, '');
+
+      if (PRODUCT_IMAGE_MAP[baseName]) {
+        return PRODUCT_IMAGE_MAP[baseName];
+      }
+
       if (cleanPath.startsWith('images/produk/')) {
         return `/${cleanPath}`;
       }
-
       if (cleanPath.startsWith('produk/')) {
         return `/images/${cleanPath}`;
       }
-
       if (cleanPath.includes('/')) {
         return `/${cleanPath}`;
       }
-
       return `/images/produk/${cleanPath}`;
     }
   }
 
-  const slug = slugifyProductName(item?.id || item?.nama || '');
-  if (!slug) return '';
+  const slug = slugifyProductName(item?.id || item?.nama || item?.kategori || '');
+  if (slug && PRODUCT_IMAGE_MAP[slug]) {
+    return PRODUCT_IMAGE_MAP[slug];
+  }
 
-  const aliasMap = {
-    'coach-jaket': 'coach-jaket.jpg',
-    'jaket-bomber': 'jaket-bomber.jpg',
-    'jaket-varsity': 'jaket-varsity.jpg',
-    'jaket-parka': 'parka.jpg',
-    'polo-shirt': 'polo-shirt.jpg',
-    'jersey-full-printing': 'jersey.jpg',
-    'pdh-pakaian-dinas-harian': 'pdh.jpg',
-  };
+  for (const [key, path] of Object.entries(PRODUCT_IMAGE_MAP)) {
+    if (slug.includes(key)) {
+      return path;
+    }
+  }
 
-  const file = aliasMap[slug] || `${slug}.jpg`;
-  return `/images/produk/${file}`;
-}
-
-function getFallbackImageCandidates(src) {
-  if (!src || src.startsWith('data:image/') || src.startsWith('http')) return [];
-  const match = src.match(/^(.*?)(\.[a-zA-Z0-9]+)$/);
-  if (!match) return [];
-  const [, base, ext] = match;
-  const variants = ['.jpg', '.JPG', '.jpeg', '.JPEG', '.png', '.PNG', '.webp', '.WEBP'];
-  return variants.filter((v) => v !== ext).map((v) => `${base}${v}`);
+  return DEFAULT_PRODUCT_IMAGE;
 }
 
 export default function ProdukCRUD({ role = 'admin' }) {
@@ -213,18 +220,14 @@ export default function ProdukCRUD({ role = 'admin' }) {
     });
   }, [products, viewTab, kategoriFilter, search]);
 
-  const handleImageError = (itemId, originalSrc) => {
-    const candidates = getFallbackImageCandidates(originalSrc);
-    const currentOverride = imageOverrides[itemId];
-    const nextCandidate = candidates.find(
-      (c) => c !== currentOverride && c !== originalSrc
-    );
-
-    if (nextCandidate) {
-      setImageOverrides((prev) => ({ ...prev, [itemId]: nextCandidate }));
-    } else {
-      setBrokenImages((prev) => ({ ...prev, [itemId]: true }));
-    }
+  const handleImageError = (itemId) => {
+    setImageOverrides((prev) => {
+      if (prev[itemId] === DEFAULT_PRODUCT_IMAGE) {
+        setBrokenImages((bPrev) => ({ ...bPrev, [itemId]: true }));
+        return prev;
+      }
+      return { ...prev, [itemId]: DEFAULT_PRODUCT_IMAGE };
+    });
   };
 
   const openAddModal = () => {
@@ -486,7 +489,7 @@ export default function ProdukCRUD({ role = 'admin' }) {
                       <img
                         src={activeSrc}
                         alt={item.nama}
-                        onError={() => handleImageError(item.id, baseSrc)}
+                        onError={() => handleImageError(item.id)}
                         className="h-full w-full object-cover transition duration-300 group-hover:scale-103"
                       />
                     ) : (
