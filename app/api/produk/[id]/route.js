@@ -11,6 +11,8 @@ export async function PUT(request, { params }) {
     if (body.kategori !== undefined) updateData.kategori = body.kategori;
     if (body.deskripsi !== undefined) updateData.deskripsi = body.deskripsi;
     if (body.gambar !== undefined) updateData.gambar = body.gambar;
+    // 👇 TAMBAHKAN INI UNTUK FITUR ARSIP
+    if (body.isArchived !== undefined) updateData.isArchived = body.isArchived;
 
     const updateProduk = await prisma.produk.update({
       where: { id },

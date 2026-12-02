@@ -67,6 +67,14 @@ function formatRupiah(n) {
   }).format(Number(n) || 0);
 }
 
+function formatSignedRupiah(n, jenis) {
+  const absFormatted = formatRupiah(Math.abs(Number(n) || 0));
+  if (String(jenis || '').toUpperCase() === 'PENGELUARAN') {
+    return `-${absFormatted}`;
+  }
+  return `+${absFormatted}`;
+}
+
 function formatTanggal(iso) {
   if (!iso) return '-';
   return new Date(iso).toLocaleDateString('id-ID', {
@@ -74,6 +82,31 @@ function formatTanggal(iso) {
     month: 'short',
     year: 'numeric',
   });
+}
+
+function parseDateMs(val) {
+  if (!val) return 0;
+  const raw = String(val).trim();
+  const normalized = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? `${raw}T00:00:00` : raw;
+  const ms = new Date(normalized).getTime();
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+function compareTransactionsNewestFirst(a, b) {
+  const dateDiff = parseDateMs(b?.tanggal) - parseDateMs(a?.tanggal);
+  if (dateDiff !== 0) return dateDiff;
+
+  const createdA = parseDateMs(a?.created_at || a?.createdAt || a?.updated_at);
+  const createdB = parseDateMs(b?.created_at || b?.createdAt || b?.updated_at);
+  if (createdB !== createdA) return createdB - createdA;
+
+  const numA = Number(a?.id);
+  const numB = Number(b?.id);
+  if (Number.isFinite(numA) && Number.isFinite(numB) && numB !== numA) {
+    return numB - numA;
+  }
+
+  return String(b?.kode || b?.id || '').localeCompare(String(a?.kode || a?.id || ''));
 }
 
 function todayInput() {
@@ -87,6 +120,7 @@ export default function OwnerLaporanKeuntunganPage() {
   const [transactions, setTransactions] = useState([]);
   const [selectedYear, setSelectedYear] = useState('2026');
   const [selectedMonth, setSelectedMonth] = useState('all');
+  const [pjFilter, setPjFilter] = useState('ALL'); // 'ALL' | 'OWNER' | 'ADMIN'
 
   const [modalOpen, setModalOpen] = useState(false);
   const [formError, setFormError] = useState('');
@@ -181,12 +215,32 @@ export default function OwnerLaporanKeuntunganPage() {
   }, [txTahunIni, selectedYear]);
 
   const txPeriodeAktif = useMemo(() => {
-    if (selectedMonth === 'all') return txTahunIni;
-    return txTahunIni.filter((t) => {
-      const d = new Date(t.tanggal);
-      return String(d.getMonth() + 1).padStart(2, '0') === selectedMonth;
-    });
+    const filtered =
+      selectedMonth === 'all'
+        ? txTahunIni
+        : txTahunIni.filter((t) => {
+            const d = new Date(t.tanggal);
+            return String(d.getMonth() + 1).padStart(2, '0') === selectedMonth;
+          });
+
+    return [...filtered].sort(compareTransactionsNewestFirst);
   }, [txTahunIni, selectedMonth]);
+
+  const txOwner = useMemo(
+    () => txPeriodeAktif.filter((t) => String(t.penanggung_jawab || '').toUpperCase() === 'OWNER'),
+    [txPeriodeAktif]
+  );
+
+  const txAdmin = useMemo(
+    () => txPeriodeAktif.filter((t) => String(t.penanggung_jawab || '').toUpperCase() === 'ADMIN'),
+    [txPeriodeAktif]
+  );
+
+  const txTampilHp = useMemo(() => {
+    if (pjFilter === 'OWNER') return txOwner;
+    if (pjFilter === 'ADMIN') return txAdmin;
+    return txPeriodeAktif;
+  }, [pjFilter, txOwner, txAdmin, txPeriodeAktif]);
 
   const totalPemasukan = useMemo(
     () =>
@@ -256,7 +310,7 @@ export default function OwnerLaporanKeuntunganPage() {
     () =>
       new Date().toLocaleDateString('id-ID', {
         day: '2-digit',
-        month: 'long',
+        month: 'short',
         year: 'numeric',
       }),
     []
@@ -342,6 +396,41 @@ export default function OwnerLaporanKeuntunganPage() {
     }
   };
 
+  const renderMobileRow = (row) => {
+    const isOut = String(row.jenis || '').toUpperCase() === 'PENGELUARAN';
+    return (
+      <div key={row.id} className="flex items-start justify-between gap-2.5 py-3">
+        <div className="min-w-0 flex-1">
+          <p className="break-words text-sm font-bold leading-snug text-slate-900">
+            {row.kategori}
+          </p>
+          <p className="mt-0.5 break-words text-xs leading-snug text-slate-500">
+            {row.kode || `#${row.id}`} · {formatTanggal(row.tanggal)}
+            {row.keterangan ? ` · ${row.keterangan}` : ''}
+          </p>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1 pt-0.5">
+          <span
+            className={`whitespace-nowrap text-sm font-extrabold tabular-nums ${
+              isOut ? 'text-rose-600' : 'text-[#014871]'
+            }`}
+          >
+            {formatSignedRupiah(row.nominal, row.jenis)}
+          </span>
+          <button
+            type="button"
+            onClick={() => handleDeleteRow(row)}
+            aria-label="Hapus transaksi"
+            className="rounded-lg p-1 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   if (isLoading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
@@ -351,17 +440,19 @@ export default function OwnerLaporanKeuntunganPage() {
   }
 
   return (
-    <div className="w-full space-y-5 text-slate-900">
+    <div className="w-full max-w-full space-y-3 overflow-x-clip text-slate-900 sm:space-y-4">
       <style jsx global>{`
         @page {
           size: A4 portrait;
           margin: 14mm;
         }
         @media print {
+          html,
           body {
             background: #ffffff !important;
-            color: #000000 !important;
-            filter: grayscale(100%);
+            color: #111827 !important;
+            margin: 0 !important;
+            padding: 0 !important;
           }
           aside,
           nav,
@@ -373,17 +464,23 @@ export default function OwnerLaporanKeuntunganPage() {
             padding: 0 !important;
             margin: 0 !important;
             width: 100% !important;
+            max-width: 100% !important;
+            transform: none !important;
           }
           #lembar-laporan-cetak {
             display: block !important;
-            color: #000000 !important;
+            position: fixed;
+            inset: 0;
+            width: 100%;
             background: #ffffff !important;
+            color: #111827 !important;
+            z-index: 9999;
           }
-          #lembar-laporan-cetak * {
-            color: #000000 !important;
-            border-color: #000000 !important;
+          thead {
+            display: table-header-group;
           }
-          tr {
+          tr,
+          .cetak-blok {
             break-inside: avoid;
             page-break-inside: avoid;
           }
@@ -391,57 +488,50 @@ export default function OwnerLaporanKeuntunganPage() {
       `}</style>
 
       {/* ==================== TAMPILAN LAYAR WEB ==================== */}
-      <div className="layar-web space-y-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-xl font-extrabold text-slate-900">Laporan Keuntungan</h1>
-            <p className="text-xs text-slate-500">
+      <div className="layar-web space-y-3 sm:space-y-4">
+        {/* HEADER & TOMBOL AKSI */}
+        <div className="flex flex-col gap-2.5 rounded-2xl border border-white/95 bg-white/80 p-3.5 shadow-[0_10px_28px_-10px_rgba(1,72,113,0.16)] ring-1 ring-inset ring-[#014871]/10 backdrop-blur-2xl sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div className="min-w-0">
+            <h1 className="text-base font-extrabold text-[#014871] sm:text-xl">
+              Laporan Keuntungan
+            </h1>
+            <p className="text-xs text-slate-600">
               Ringkasan pemasukan, pengeluaran Admin &amp; Owner, dan saldo bersih.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
             <button
               type="button"
               onClick={() => openModal('PEMASUKAN')}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#014871] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#2c6a8a]"
+              className="inline-flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#014871] px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#2c6a8a] sm:w-auto"
             >
-              <Plus className="h-3.5 w-3.5" /> Tambah Pemasukan
-            </button>
-            <button
-              type="button"
-              onClick={() => openModal('PENGELUARAN')}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50"
-            >
-              <Plus className="h-3.5 w-3.5 text-[#014871]" /> Tambah Pengeluaran
+              <Plus className="h-3.5 w-3.5 shrink-0" />
+              <span>Tambah Transaksi</span>
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50"
+              className="inline-flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-800 shadow-2xs transition hover:bg-slate-50 sm:w-auto"
             >
-              <Printer className="h-3.5 w-3.5 text-[#014871]" /> Cetak / PDF
+              <Printer className="h-3.5 w-3.5 shrink-0 text-[#014871]" />
+              <span>Cetak / PDF</span>
             </button>
           </div>
         </div>
 
-        {errorMsg && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-700">
-            {errorMsg}
-          </div>
-        )}
-
-        {/* FILTER */}
-        <div className="flex flex-col gap-2.5 rounded-2xl border border-white/70 bg-white/60 px-4 py-3 backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between">
+        {/* FILTER PERIODE */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/95 bg-white/80 px-3.5 py-2.5 shadow-[0_10px_28px_-10px_rgba(1,72,113,0.16)] ring-1 ring-inset ring-[#014871]/10 backdrop-blur-2xl sm:px-5">
           <div className="flex flex-wrap items-center gap-2">
-            <Filter className="h-3.5 w-3.5 text-[#014871]" />
+            <Filter className="h-3.5 w-3.5 shrink-0 text-[#014871]" />
             <span className="text-xs font-semibold text-slate-600">Periode:</span>
 
             <div className="relative">
               <select
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(e.target.value)}
-                className="appearance-none rounded-lg border border-slate-200 bg-white py-1.5 pl-2.5 pr-7 text-xs font-semibold text-slate-900"
+                aria-label="Pilih bulan"
+                className="h-8 appearance-none rounded-lg border border-slate-200 bg-white pl-2.5 pr-7 text-xs font-semibold text-slate-900 outline-none focus:border-[#014871] sm:h-9"
               >
                 {MONTHS.map((m) => (
                   <option key={m.value} value={m.value} className="bg-white text-slate-900">
@@ -456,7 +546,8 @@ export default function OwnerLaporanKeuntunganPage() {
               <select
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(e.target.value)}
-                className="appearance-none rounded-lg border border-slate-200 bg-white py-1.5 pl-2.5 pr-7 text-xs font-bold text-slate-900"
+                aria-label="Pilih tahun"
+                className="h-8 appearance-none rounded-lg border border-slate-200 bg-white pl-2.5 pr-7 text-xs font-bold text-slate-900 outline-none focus:border-[#014871] sm:h-9"
               >
                 {availableYears.map((y) => (
                   <option key={y} value={y} className="bg-white text-slate-900">
@@ -469,65 +560,82 @@ export default function OwnerLaporanKeuntunganPage() {
           </div>
 
           <span className="text-xs font-semibold text-slate-500">
-            Periode: <strong className="text-[#014871]">{periodeLabel}</strong>
+            Aktif: <strong className="text-[#014871]">{periodeLabel}</strong> ·{' '}
+            <strong className="text-slate-800">{txPeriodeAktif.length} transaksi</strong>
           </span>
         </div>
 
+        {errorMsg && (
+          <div className="rounded-xl border border-rose-200 bg-rose-50/90 px-4 py-2.5 text-xs font-semibold text-rose-700">
+            {errorMsg}
+          </div>
+        )}
+
         {/* RINGKASAN 4 KARTU */}
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl border border-white/70 bg-white/60 p-4 backdrop-blur-xl">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-4">
+          <div className="min-w-0 rounded-2xl border border-white/95 bg-white/80 p-3 shadow-[0_10px_28px_-10px_rgba(1,72,113,0.16)] ring-1 ring-inset ring-[#014871]/10 backdrop-blur-2xl sm:p-4">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 sm:text-[11px]">
               Total Pemasukan
             </p>
-            <p className="mt-1.5 break-words text-lg font-extrabold text-[#014871]">
-              {formatRupiah(totalPemasukan)}
+            <p className="mt-1 break-words text-sm font-extrabold tabular-nums text-[#014871] sm:mt-1.5 sm:text-lg">
+              +{formatRupiah(totalPemasukan)}
             </p>
-            <p className="mt-0.5 text-[11px] text-slate-500">{periodeLabel}</p>
+            <p className="mt-0.5 text-[10px] text-slate-500 sm:text-[11px]">{periodeLabel}</p>
           </div>
 
-          <div className="rounded-2xl border border-white/70 bg-white/60 p-4 backdrop-blur-xl">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="min-w-0 rounded-2xl border border-white/95 bg-white/80 p-3 shadow-[0_10px_28px_-10px_rgba(1,72,113,0.16)] ring-1 ring-inset ring-[#014871]/10 backdrop-blur-2xl sm:p-4">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 sm:text-[11px]">
               Total Pengeluaran
             </p>
-            <p className="mt-1.5 break-words text-lg font-extrabold text-slate-900">
-              {formatRupiah(totalPengeluaran)}
+            <p className="mt-1 break-words text-sm font-extrabold tabular-nums text-rose-600 sm:mt-1.5 sm:text-lg">
+              -{formatRupiah(totalPengeluaran)}
             </p>
-            <p className="mt-0.5 break-words text-[11px] text-slate-500">
-              Admin: {formatRupiah(totalPengeluaranAdmin)} · Owner: {formatRupiah(totalPengeluaranOwner)}
+            <p className="mt-0.5 break-words text-[10px] leading-tight text-slate-500 sm:text-[11px]">
+              Owner: -{formatRupiah(totalPengeluaranOwner)} · Admin: -{formatRupiah(totalPengeluaranAdmin)}
             </p>
           </div>
 
-          <div className="rounded-2xl border border-white/70 bg-white/60 p-4 backdrop-blur-xl">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="min-w-0 rounded-2xl border border-white/95 bg-white/80 p-3 shadow-[0_10px_28px_-10px_rgba(1,72,113,0.16)] ring-1 ring-inset ring-[#014871]/10 backdrop-blur-2xl sm:p-4">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 sm:text-[11px]">
               Saldo Bersih
             </p>
-            <p className="mt-1.5 break-words text-lg font-extrabold text-[#014871]">
-              {formatRupiah(saldoBersih)}
+            <p
+              className={`mt-1 break-words text-sm font-extrabold tabular-nums sm:mt-1.5 sm:text-lg ${
+                saldoBersih < 0 ? 'text-rose-600' : 'text-[#014871]'
+              }`}
+            >
+              {saldoBersih < 0
+                ? `-${formatRupiah(Math.abs(saldoBersih))}`
+                : `+${formatRupiah(saldoBersih)}`}
             </p>
-            <p className="mt-0.5 text-[11px] text-slate-500">Pemasukan − Pengeluaran</p>
+            <p className="mt-0.5 text-[10px] text-slate-500 sm:text-[11px]">
+              Pemasukan − Pengeluaran
+            </p>
           </div>
 
-          <div className="rounded-2xl border border-white/70 bg-white/60 p-4 backdrop-blur-xl">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="min-w-0 rounded-2xl border border-white/95 bg-white/80 p-3 shadow-[0_10px_28px_-10px_rgba(1,72,113,0.16)] ring-1 ring-inset ring-[#014871]/10 backdrop-blur-2xl sm:p-4">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 sm:text-[11px]">
               Jumlah Transaksi
             </p>
-            <p className="mt-1.5 text-lg font-extrabold text-slate-900">
+            <p className="mt-1 text-sm font-extrabold tabular-nums text-slate-900 sm:mt-1.5 sm:text-lg">
               {txPeriodeAktif.length} Transaksi
             </p>
-            <p className="mt-0.5 text-[11px] text-slate-500">{periodeLabel}</p>
+            <p className="mt-0.5 text-[10px] text-slate-500 sm:text-[11px]">
+              Owner ({txOwner.length}) · Admin ({txAdmin.length})
+            </p>
           </div>
         </div>
 
         {/* GRAFIK BULANAN */}
-        <div className="rounded-2xl border border-white/70 bg-white/60 p-5 backdrop-blur-xl">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <section className="rounded-2xl border border-white/95 bg-white/80 p-3.5 shadow-[0_10px_28px_-10px_rgba(1,72,113,0.16)] ring-1 ring-inset ring-[#014871]/10 backdrop-blur-2xl sm:p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-bold text-slate-900">
+              <h2 className="text-xs font-bold text-slate-900 sm:text-sm">
                 Pemasukan vs Pengeluaran — {selectedYear}
               </h2>
               <p className="text-[11px] text-slate-500">Perbandingan bulanan dari database</p>
             </div>
-            <div className="flex items-center gap-4 text-xs text-slate-600">
+            <div className="flex items-center gap-3 text-[11px] text-slate-600 sm:gap-4 sm:text-xs">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-xs bg-[#014871]" />
                 Pemasukan
@@ -539,58 +647,166 @@ export default function OwnerLaporanKeuntunganPage() {
             </div>
           </div>
 
-          <div className="flex h-40 items-end gap-2 border-b border-slate-200/80 px-1">
-            {dataPerBulan.map((m) => {
-              const hMasuk =
-                m.pemasukan > 0 ? Math.max(8, Math.round((m.pemasukan / maxGrafik) * 130)) : 3;
-              const hKeluar =
-                m.pengeluaran > 0
-                  ? Math.max(8, Math.round((m.pengeluaran / maxGrafik) * 130))
-                  : 3;
-              const isDimmed = selectedMonth !== 'all' && m.bulanNum !== selectedMonth;
+          <div className="overflow-x-auto pb-1">
+            <div className="flex h-36 min-w-[420px] items-end gap-1.5 border-b border-slate-200/80 px-1 sm:gap-2">
+              {dataPerBulan.map((m) => {
+                const hMasuk =
+                  m.pemasukan > 0 ? Math.max(8, Math.round((m.pemasukan / maxGrafik) * 115)) : 3;
+                const hKeluar =
+                  m.pengeluaran > 0
+                    ? Math.max(8, Math.round((m.pengeluaran / maxGrafik) * 115))
+                    : 3;
+                const isDimmed = selectedMonth !== 'all' && m.bulanNum !== selectedMonth;
 
-              return (
-                <div
-                  key={m.key}
-                  className={`flex flex-1 flex-col items-center justify-end ${
-                    isDimmed ? 'opacity-25' : ''
+                return (
+                  <div
+                    key={m.key}
+                    className={`flex flex-1 flex-col items-center justify-end ${
+                      isDimmed ? 'opacity-25' : ''
+                    }`}
+                  >
+                    <div className="flex w-full items-end justify-center gap-1">
+                      <div
+                        title={`Pemasukan ${m.bulan}: +${formatRupiah(m.pemasukan)}`}
+                        style={{ height: `${hMasuk}px` }}
+                        className={`w-full max-w-[14px] rounded-t-sm ${
+                          m.pemasukan > 0 ? 'bg-[#014871]' : 'bg-slate-200/70'
+                        }`}
+                      />
+                      <div
+                        title={`Pengeluaran ${m.bulan}: -${formatRupiah(m.pengeluaran)}`}
+                        style={{ height: `${hKeluar}px` }}
+                        className={`w-full max-w-[14px] rounded-t-sm ${
+                          m.pengeluaran > 0 ? 'bg-[#3d8fb5]/60' : 'bg-slate-200/70'
+                        }`}
+                      />
+                    </div>
+                    <span className="mt-1.5 text-[10px] font-semibold text-slate-600">{m.bulan}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* RINCIAN PEMASUKAN & PENGELUARAN */}
+        <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+          <div className="rounded-2xl border border-white/95 bg-white/80 p-3.5 shadow-[0_10px_28px_-10px_rgba(1,72,113,0.16)] ring-1 ring-inset ring-[#014871]/10 backdrop-blur-2xl sm:p-5">
+            <h2 className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-900">
+              Rincian Pemasukan
+            </h2>
+            <div className="overflow-x-auto rounded-xl border border-slate-200/90 bg-white/75">
+              <table className="w-full border-collapse text-xs text-slate-900">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/80 text-left">
+                    <th className="px-3 py-2 font-bold">Kategori</th>
+                    <th className="px-3 py-2 text-right font-bold">Jumlah</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200/70">
+                  {rincianPemasukan.map((item) => (
+                    <tr key={item.kategori}>
+                      <td className="px-3 py-2">{item.kategori}</td>
+                      <td className="px-3 py-2 text-right font-semibold tabular-nums text-[#014871]">
+                        +{formatRupiah(item.jumlah)}
+                      </td>
+                    </tr>
+                  ))}
+                  {rincianPemasukan.length === 0 && (
+                    <tr>
+                      <td colSpan={2} className="px-3 py-3 text-center text-slate-500">
+                        Tidak ada data.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-white/95 bg-white/80 p-3.5 shadow-[0_10px_28px_-10px_rgba(1,72,113,0.16)] ring-1 ring-inset ring-[#014871]/10 backdrop-blur-2xl sm:p-5">
+            <h2 className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-900">
+              Rincian Pengeluaran
+            </h2>
+            <div className="overflow-x-auto rounded-xl border border-slate-200/90 bg-white/75">
+              <table className="w-full border-collapse text-xs text-slate-900">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/80 text-left">
+                    <th className="px-3 py-2 font-bold">Kategori</th>
+                    <th className="px-3 py-2 text-right font-bold">Jumlah</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200/70">
+                  {rincianPengeluaran.map((item) => (
+                    <tr key={item.kategori}>
+                      <td className="px-3 py-2">{item.kategori}</td>
+                      <td className="px-3 py-2 text-right font-semibold tabular-nums text-rose-600">
+                        -{formatRupiah(item.jumlah)}
+                      </td>
+                    </tr>
+                  ))}
+                  {rincianPengeluaran.length === 0 && (
+                    <tr>
+                      <td colSpan={2} className="px-3 py-3 text-center text-slate-500">
+                        Tidak ada data.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        {/* RIWAYAT TRANSAKSI (URUT TANGGAL TERBARU, TAB OWNER & ADMIN) */}
+        <section className="overflow-hidden rounded-2xl border border-white/95 bg-white/80 shadow-[0_10px_28px_-10px_rgba(1,72,113,0.16)] ring-1 ring-inset ring-[#014871]/10 backdrop-blur-2xl">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 px-4 py-3 sm:px-5 sm:py-3.5">
+            <h3 className="text-sm font-bold text-[#014871]">
+              Riwayat Transaksi · {periodeLabel}
+            </h3>
+
+            <div className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-100/90 p-1 sm:hidden">
+              {[
+                { key: 'ALL', label: `Semua (${txPeriodeAktif.length})` },
+                { key: 'OWNER', label: `Owner (${txOwner.length})` },
+                { key: 'ADMIN', label: `Admin (${txAdmin.length})` },
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setPjFilter(tab.key)}
+                  className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                    pjFilter === tab.key
+                      ? 'bg-[#014871] text-white shadow-2xs'
+                      : 'text-slate-600'
                   }`}
                 >
-                  <div className="flex w-full items-end justify-center gap-1">
-                    <div
-                      title={`Pemasukan ${m.bulan}: ${formatRupiah(m.pemasukan)}`}
-                      style={{ height: `${hMasuk}px` }}
-                      className={`w-full max-w-[14px] rounded-t-sm ${
-                        m.pemasukan > 0 ? 'bg-[#014871]' : 'bg-slate-200/70'
-                      }`}
-                    />
-                    <div
-                      title={`Pengeluaran ${m.bulan}: ${formatRupiah(m.pengeluaran)}`}
-                      style={{ height: `${hKeluar}px` }}
-                      className={`w-full max-w-[14px] rounded-t-sm ${
-                        m.pengeluaran > 0 ? 'bg-[#3d8fb5]/60' : 'bg-slate-200/70'
-                      }`}
-                    />
-                  </div>
-                  <span className="mt-1.5 text-[10px] font-semibold text-slate-600">{m.bulan}</span>
-                </div>
-              );
-            })}
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
 
-        {/* TABEL TRANSAKSI */}
-        <div className="overflow-hidden rounded-2xl border border-white/70 bg-white/60 backdrop-blur-xl">
-          <div className="border-b border-slate-200/70 px-5 py-3.5">
-            <h3 className="text-sm font-bold text-slate-900">Riwayat Transaksi — {periodeLabel}</h3>
+          {/* TAMPILAN HP */}
+          <div className="px-4 py-1 sm:hidden">
+            {txTampilHp.length === 0 ? (
+              <div className="py-6 text-center text-xs text-slate-500">
+                Belum ada transaksi pada filter ini.
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-200/70">
+                {txTampilHp.map(renderMobileRow)}
+              </div>
+            )}
           </div>
-          <div className="overflow-x-auto">
+
+          {/* TAMPILAN DESKTOP */}
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-left text-xs text-slate-700">
               <thead className="border-b border-slate-200/70 bg-white/50 uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-2.5 font-bold">Kode</th>
                   <th className="px-4 py-2.5 font-bold">Tanggal</th>
-                  <th className="px-4 py-2.5 font-bold">Jenis</th>
                   <th className="px-4 py-2.5 font-bold">Kategori</th>
                   <th className="px-4 py-2.5 font-bold">Penanggung Jawab</th>
                   <th className="px-4 py-2.5 font-bold">Keterangan</th>
@@ -599,31 +815,37 @@ export default function OwnerLaporanKeuntunganPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200/60">
-                {txPeriodeAktif.map((row) => (
-                  <tr key={row.id} className="hover:bg-white/50">
-                    <td className="px-4 py-2.5 font-bold text-[#014871]">
-                      {row.kode || `#${row.id}`}
-                    </td>
-                    <td className="px-4 py-2.5">{formatTanggal(row.tanggal)}</td>
-                    <td className="px-4 py-2.5 font-semibold">{row.jenis}</td>
-                    <td className="px-4 py-2.5 font-medium text-slate-900">{row.kategori}</td>
-                    <td className="px-4 py-2.5">{row.penanggung_jawab}</td>
-                    <td className="px-4 py-2.5">{row.keterangan || '-'}</td>
-                    <td className="px-4 py-2.5 text-right font-extrabold">
-                      {formatRupiah(row.nominal)}
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteRow(row)}
-                        aria-label="Hapus transaksi"
-                        className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-slate-600 hover:bg-slate-100"
+                {txPeriodeAktif.map((row) => {
+                  const isOut = String(row.jenis || '').toUpperCase() === 'PENGELUARAN';
+                  return (
+                    <tr key={row.id} className="hover:bg-white/50">
+                      <td className="px-4 py-2.5 font-bold text-[#014871]">
+                        {row.kode || `#${row.id}`}
+                      </td>
+                      <td className="px-4 py-2.5">{formatTanggal(row.tanggal)}</td>
+                      <td className="px-4 py-2.5 font-medium text-slate-900">{row.kategori}</td>
+                      <td className="px-4 py-2.5">{row.penanggung_jawab}</td>
+                      <td className="px-4 py-2.5">{row.keterangan || '-'}</td>
+                      <td
+                        className={`px-4 py-2.5 text-right font-extrabold tabular-nums ${
+                          isOut ? 'text-rose-600' : 'text-[#014871]'
+                        }`}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                        {formatSignedRupiah(row.nominal, row.jenis)}
+                      </td>
+                      <td className="px-4 py-2.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteRow(row)}
+                          aria-label="Hapus transaksi"
+                          className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-slate-600 hover:bg-slate-100"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
             {txPeriodeAktif.length === 0 && (
@@ -632,191 +854,127 @@ export default function OwnerLaporanKeuntunganPage() {
               </div>
             )}
           </div>
-        </div>
+        </section>
       </div>
 
-      {/* ==================== LEMBAR DOKUMEN CETAK HITAM PUTIH (HANYA SAAT PRINT) ==================== */}
-      <article id="lembar-laporan-cetak" className="hidden bg-white text-black">
-        <div className="flex items-center justify-between gap-4 border-b-2 border-black pb-3">
+      {/* ==================== LEMBAR DOKUMEN CETAK RAPI GAYA INVOICE ==================== */}
+      <article id="lembar-laporan-cetak" className="hidden bg-white text-slate-900">
+        {/* KOP DOKUMEN */}
+        <div className="cetak-blok flex items-center justify-between gap-4 border-b border-slate-300 pb-3.5">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-widest text-black">
-              RR Konveksi
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              RR KONVEKSI · OWNER
             </p>
-            <h1 className="text-lg font-extrabold uppercase text-black">
-              Laporan Keuangan &amp; Keuntungan
+            <h1 className="mt-0.5 text-lg font-extrabold uppercase tracking-tight text-slate-900">
+              LAPORAN KEUNTUNGAN
             </h1>
-            <p className="text-xs text-black">Periode: {periodeLabel}</p>
-            <p className="text-xs text-black">Tanggal Cetak: {tanggalCetak}</p>
+            <p className="mt-1 text-xs text-slate-600">
+              Periode: <strong className="text-slate-900">{periodeLabel}</strong> · Tgl Cetak:{' '}
+              <strong className="text-slate-900">{tanggalCetak}</strong> · Total:{' '}
+              <strong className="text-slate-900">{txPeriodeAktif.length} Transaksi</strong>
+            </p>
           </div>
-          <div className="shrink-0">
-            <img
-              src="/images/LOGO RR CORP.png"
-              alt="Logo RR Corp"
-              className="h-14 w-auto object-contain grayscale"
-            />
+          <img
+            src="/images/LOGO RR CORP.png"
+            alt="Logo RR Corp"
+            className="h-12 w-auto shrink-0 object-contain"
+          />
+        </div>
+
+        {/* RINGKASAN 3 KOLOM SEJAJAR */}
+        <div className="cetak-blok mt-4 grid grid-cols-3 border border-slate-300 text-xs">
+          <div className="border-r border-slate-300 px-3.5 py-2.5">
+            <p className="text-[11px] text-slate-500">Total Pemasukan</p>
+            <p className="mt-1 text-sm font-extrabold tabular-nums text-slate-900">
+              +{formatRupiah(totalPemasukan)}
+            </p>
+            <p className="mt-0.5 text-[10px] text-slate-500">{periodeLabel}</p>
+          </div>
+          <div className="border-r border-slate-300 px-3.5 py-2.5">
+            <p className="text-[11px] text-slate-500">Total Pengeluaran</p>
+            <p className="mt-1 text-sm font-extrabold tabular-nums text-slate-900">
+              -{formatRupiah(totalPengeluaran)}
+            </p>
+            <p className="mt-0.5 text-[10px] text-slate-500">
+              Owner -{formatRupiah(totalPengeluaranOwner)} · Admin -{formatRupiah(totalPengeluaranAdmin)}
+            </p>
+          </div>
+          <div className="px-3.5 py-2.5 text-right">
+            <p className="text-[11px] text-slate-500">Saldo Bersih</p>
+            <p className="mt-1 text-sm font-extrabold tabular-nums text-slate-900">
+              {saldoBersih < 0
+                ? `-${formatRupiah(Math.abs(saldoBersih))}`
+                : `+${formatRupiah(saldoBersih)}`}
+            </p>
+            <p className="mt-0.5 text-[10px] text-slate-500">
+              Owner ({txOwner.length}) · Admin ({txAdmin.length})
+            </p>
           </div>
         </div>
 
-        <section className="mt-4">
-          <h2 className="mb-1.5 text-xs font-extrabold uppercase text-black">
-            I. Ringkasan Keuangan
-          </h2>
-          <table className="w-full border-collapse border border-black text-xs text-black">
-            <tbody>
-              <tr className="border-b border-black">
-                <td className="px-3 py-1.5">Total Pemasukan</td>
-                <td className="px-3 py-1.5 text-right font-bold">{formatRupiah(totalPemasukan)}</td>
-              </tr>
-              <tr className="border-b border-black">
-                <td className="px-3 py-1.5">Pengeluaran Admin</td>
-                <td className="px-3 py-1.5 text-right">{formatRupiah(totalPengeluaranAdmin)}</td>
-              </tr>
-              <tr className="border-b border-black">
-                <td className="px-3 py-1.5">Pengeluaran Owner</td>
-                <td className="px-3 py-1.5 text-right">{formatRupiah(totalPengeluaranOwner)}</td>
-              </tr>
-              <tr className="border-b border-black">
-                <td className="px-3 py-1.5 font-bold">Total Pengeluaran</td>
-                <td className="px-3 py-1.5 text-right font-extrabold">
-                  {formatRupiah(totalPengeluaran)}
+        {/* TABEL TRANSAKSI BERSIH */}
+        <table className="mt-4 w-full border-collapse text-xs text-slate-900">
+          <thead>
+            <tr className="border-y border-slate-300 bg-slate-100 text-left">
+              <th className="whitespace-nowrap px-3 py-2 font-bold">Kode &amp; Tanggal</th>
+              <th className="px-3 py-2 font-bold">Kategori &amp; Keterangan</th>
+              <th className="whitespace-nowrap px-3 py-2 font-bold">PJ</th>
+              <th className="whitespace-nowrap px-3 py-2 text-right font-bold">Nominal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {txPeriodeAktif.map((row) => (
+              <tr key={row.id} className="border-b border-slate-200">
+                <td className="whitespace-nowrap px-3 py-2 align-top">
+                  <p className="font-semibold text-slate-900">{row.kode || `#${row.id}`}</p>
+                  <p className="text-[11px] text-slate-500">{formatTanggal(row.tanggal)}</p>
+                </td>
+                <td className="px-3 py-2 align-top">
+                  <p className="font-bold text-slate-900">{row.kategori}</p>
+                  {row.keterangan && (
+                    <p className="mt-0.5 text-[11px] text-slate-600">{row.keterangan}</p>
+                  )}
+                </td>
+                <td className="whitespace-nowrap px-3 py-2 align-top text-slate-700">
+                  {row.penanggung_jawab}
+                </td>
+                <td className="whitespace-nowrap px-3 py-2 text-right align-top font-extrabold tabular-nums text-slate-900">
+                  {formatSignedRupiah(row.nominal, row.jenis)}
                 </td>
               </tr>
+            ))}
+            {txPeriodeAktif.length === 0 && (
               <tr>
-                <td className="px-3 py-2 font-extrabold">Saldo Bersih</td>
-                <td className="px-3 py-2 text-right font-extrabold">
-                  {formatRupiah(saldoBersih)}
+                <td colSpan={4} className="border-b border-slate-200 px-3 py-4 text-center text-slate-500">
+                  Belum ada transaksi pada periode ini.
                 </td>
               </tr>
-            </tbody>
-          </table>
-        </section>
-
-        <section className="mt-5 grid grid-cols-2 gap-4">
-          <div>
-            <h2 className="mb-1.5 text-xs font-extrabold uppercase text-black">
-              II. Rincian Pemasukan
-            </h2>
-            <table className="w-full border-collapse border border-black text-xs text-black">
-              <thead>
-                <tr className="border-b border-black text-left">
-                  <th className="px-2.5 py-1.5 font-bold">Kategori</th>
-                  <th className="px-2.5 py-1.5 text-right font-bold">Jumlah</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rincianPemasukan.map((item) => (
-                  <tr key={item.kategori} className="border-b border-black last:border-b-0">
-                    <td className="px-2.5 py-1">{item.kategori}</td>
-                    <td className="px-2.5 py-1 text-right font-semibold">
-                      {formatRupiah(item.jumlah)}
-                    </td>
-                  </tr>
-                ))}
-                {rincianPemasukan.length === 0 && (
-                  <tr>
-                    <td colSpan={2} className="px-2.5 py-3 text-center">
-                      Tidak ada data.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          <div>
-            <h2 className="mb-1.5 text-xs font-extrabold uppercase text-black">
-              III. Rincian Pengeluaran
-            </h2>
-            <table className="w-full border-collapse border border-black text-xs text-black">
-              <thead>
-                <tr className="border-b border-black text-left">
-                  <th className="px-2.5 py-1.5 font-bold">Kategori</th>
-                  <th className="px-2.5 py-1.5 text-right font-bold">Jumlah</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rincianPengeluaran.map((item) => (
-                  <tr key={item.kategori} className="border-b border-black last:border-b-0">
-                    <td className="px-2.5 py-1">{item.kategori}</td>
-                    <td className="px-2.5 py-1 text-right font-semibold">
-                      {formatRupiah(item.jumlah)}
-                    </td>
-                  </tr>
-                ))}
-                {rincianPengeluaran.length === 0 && (
-                  <tr>
-                    <td colSpan={2} className="px-2.5 py-3 text-center">
-                      Tidak ada data.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section className="mt-5">
-          <h2 className="mb-1.5 text-xs font-extrabold uppercase text-black">
-            IV. Daftar Transaksi ({periodeLabel})
-          </h2>
-          <table className="w-full border-collapse border border-black text-xs text-black">
-            <thead>
-              <tr className="border-b border-black text-left">
-                <th className="px-2.5 py-1.5 font-bold">Kode</th>
-                <th className="px-2.5 py-1.5 font-bold">Tanggal</th>
-                <th className="px-2.5 py-1.5 font-bold">Jenis</th>
-                <th className="px-2.5 py-1.5 font-bold">Kategori</th>
-                <th className="px-2.5 py-1.5 font-bold">Penanggung Jawab</th>
-                <th className="px-2.5 py-1.5 font-bold">Keterangan</th>
-                <th className="px-2.5 py-1.5 text-right font-bold">Nominal</th>
-              </tr>
-            </thead>
-            <tbody>
-              {txPeriodeAktif.map((row) => (
-                <tr key={row.id} className="border-b border-black last:border-b-0">
-                  <td className="px-2.5 py-1 font-semibold">{row.kode || `#${row.id}`}</td>
-                  <td className="px-2.5 py-1">{formatTanggal(row.tanggal)}</td>
-                  <td className="px-2.5 py-1">{row.jenis}</td>
-                  <td className="px-2.5 py-1">{row.kategori}</td>
-                  <td className="px-2.5 py-1">{row.penanggung_jawab}</td>
-                  <td className="px-2.5 py-1">{row.keterangan || '-'}</td>
-                  <td className="px-2.5 py-1 text-right font-bold">{formatRupiah(row.nominal)}</td>
-                </tr>
-              ))}
-              {txPeriodeAktif.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="px-2.5 py-3 text-center">
-                    Belum ada transaksi pada periode ini.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </section>
+            )}
+          </tbody>
+        </table>
       </article>
 
-      {/* MODAL TAMBAH PEMASUKAN / PENGELUARAN */}
+      {/* MODAL TAMBAH TRANSAKSI */}
       {modalOpen && (
-        <div className="layar-web fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="layar-web fixed inset-0 z-50 flex items-end justify-center p-2.5 sm:items-center sm:p-4">
           <div
             onClick={() => !saving && setModalOpen(false)}
-            className="absolute inset-0 bg-slate-900/40"
+            className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
           />
-          <div className="relative z-10 w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-xl">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-base font-extrabold text-slate-900">
-                {form.jenis === 'PEMASUKAN' ? 'Tambah Pemasukan' : 'Tambah Pengeluaran'}
-              </h3>
+          <div className="relative z-10 max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-white/90 bg-white p-4 text-slate-900 shadow-xl sm:p-6">
+            <div className="mb-3.5 flex items-center justify-between">
+              <h3 className="text-base font-extrabold text-slate-900">Tambah Transaksi</h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="text-slate-400 hover:text-slate-700"
+                aria-label="Tutup modal"
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateSubmit} className="space-y-3.5">
+            <form onSubmit={handleCreateSubmit} className="space-y-3">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
                   Jenis Transaksi
@@ -834,7 +992,7 @@ export default function OwnerLaporanKeuntunganPage() {
                           : KATEGORI_PENGELUARAN_OWNER[0],
                     });
                   }}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900"
+                  className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-900 outline-none focus:border-[#014871]"
                 >
                   <option value="PEMASUKAN" className="bg-white text-slate-900">
                     PEMASUKAN
@@ -852,20 +1010,23 @@ export default function OwnerLaporanKeuntunganPage() {
                 <select
                   value={form.kategori}
                   onChange={(e) => setForm({ ...form, kategori: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900"
+                  className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-900 outline-none focus:border-[#014871]"
                 >
-                  {(form.jenis === 'PEMASUKAN'
-                    ? KATEGORI_PEMASUKAN
-                    : [...KATEGORI_PENGELUARAN_OWNER, ...KATEGORI_PENGELUARAN_BAHAN]
-                  ).map((k) => (
-                    <option key={k} value={k} className="bg-white text-slate-900">
-                      {k}
-                    </option>
-                  ))}
+                  {form.jenis === 'PEMASUKAN'
+                    ? KATEGORI_PEMASUKAN.map((k) => (
+                        <option key={k} value={k} className="bg-white text-slate-900">
+                          {k}
+                        </option>
+                      ))
+                    : [...KATEGORI_PENGELUARAN_OWNER, ...KATEGORI_PENGELUARAN_BAHAN].map((k) => (
+                        <option key={k} value={k} className="bg-white text-slate-900">
+                          {k}
+                        </option>
+                      ))}
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
                     Nominal (Rp)
@@ -877,9 +1038,10 @@ export default function OwnerLaporanKeuntunganPage() {
                     value={form.nominal}
                     onChange={(e) => setForm({ ...form, nominal: e.target.value })}
                     placeholder="0"
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 placeholder:text-slate-400"
+                    className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#014871]"
                   />
                 </div>
+
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
                     Tanggal
@@ -889,7 +1051,7 @@ export default function OwnerLaporanKeuntunganPage() {
                     required
                     value={form.tanggal}
                     onChange={(e) => setForm({ ...form, tanggal: e.target.value })}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900"
+                    className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-900 outline-none focus:border-[#014871]"
                   />
                 </div>
               </div>
@@ -897,14 +1059,14 @@ export default function OwnerLaporanKeuntunganPage() {
               {form.jenis === 'PEMASUKAN' ? (
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    ID Pesanan (Opsional)
+                    ID / Kode Pesanan (Opsional)
                   </label>
                   <input
                     type="text"
                     value={form.pesanan_id}
                     onChange={(e) => setForm({ ...form, pesanan_id: e.target.value })}
-                    placeholder="ID pesanan"
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 placeholder:text-slate-400"
+                    placeholder="Contoh: RR-001"
+                    className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#014871]"
                   />
                 </div>
               ) : (
@@ -917,7 +1079,7 @@ export default function OwnerLaporanKeuntunganPage() {
                     value={form.bukti}
                     onChange={(e) => setForm({ ...form, bukti: e.target.value })}
                     placeholder="Link atau nama file bukti"
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 placeholder:text-slate-400"
+                    className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#014871]"
                   />
                 </div>
               )}
@@ -931,7 +1093,7 @@ export default function OwnerLaporanKeuntunganPage() {
                   value={form.keterangan}
                   onChange={(e) => setForm({ ...form, keterangan: e.target.value })}
                   placeholder="Catatan transaksi"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 placeholder:text-slate-400"
+                  className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#014871]"
                 />
               </div>
 
@@ -943,16 +1105,17 @@ export default function OwnerLaporanKeuntunganPage() {
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  className="h-10 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:h-9"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#014871] px-4 py-2 text-xs font-bold text-white"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#014871] px-4 text-xs font-bold text-white hover:bg-[#2c6a8a] disabled:opacity-60 sm:h-9"
                 >
-                  <Save className="h-3.5 w-3.5" /> {saving ? 'Menyimpan...' : 'Simpan'}
+                  <Save className="h-3.5 w-3.5" />
+                  <span>{saving ? 'Menyimpan...' : 'Simpan'}</span>
                 </button>
               </div>
             </form>

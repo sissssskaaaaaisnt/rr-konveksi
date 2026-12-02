@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Shirt, Scissors, Star } from 'lucide-react';
+import { Shirt, Scissors } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 
 export const dynamic = 'force-dynamic';
@@ -8,7 +8,7 @@ const MIN_ORDER = 12;
 const EXTRA_FEE = 15000;
 
 const SOCIAL = {
-  wa: 'https://wa.me/6285231404820',
+  wa: 'https://wa.me/6285920577796',
 };
 
 const NON_KATALOG_KEYWORDS = ['kancing', 'benang', 'resleting', 'jarum', 'paku'];
@@ -26,16 +26,33 @@ function formatRupiah(price) {
   }).format(price);
 }
 
+// 👇 FUNGSI PENYELAMAT GAMBAR DITAMBAHKAN DI SINI
+function resolveGambarProduk(produk) {
+  const raw = String(produk?.gambar || '').trim();
+  if (raw) {
+    if (
+      raw.startsWith('http://') ||
+      raw.startsWith('https://') ||
+      raw.startsWith('data:image/')
+    ) {
+      return raw;
+    }
+    const clean = raw.replace(/^\/+/, '').replace(/^public\//, '');
+    if (clean.startsWith('images/produk/')) return `/${clean}`;
+    if (clean.startsWith('produk/')) return `/images/${clean}`;
+    if (clean.includes('/')) return `/${clean}`;
+    return `/images/produk/${clean}`;
+  }
+  return '/images/produk/default.jpg';
+}
+
 export default async function HomePage() {
   const produkDariDB = await prisma.produk.findMany({
+    where: { isArchived: false },
     take: 4,
     include: {
       daftarHarga: {
-        where: {
-          bahan: {
-            isArchived: false,
-          },
-        },
+        where: { bahan: { isArchived: false } },
         orderBy: { harga: 'asc' },
         take: 1,
         include: { bahan: true },
@@ -44,9 +61,7 @@ export default async function HomePage() {
   });
 
   const semuaBahanAktif = await prisma.bahan.findMany({
-    where: {
-      isArchived: false,
-    },
+    where: { isArchived: false },
     orderBy: { createdAt: 'desc' },
   });
 
@@ -55,183 +70,217 @@ export default async function HomePage() {
     .slice(0, 4);
 
   return (
-    <div className="mx-auto max-w-7xl px-5 py-8 lg:px-8">
-      {/* HERO SECTION */}
-      <section className="relative mb-16 min-h-[440px] overflow-hidden rounded-[2rem] border border-white/60 bg-slate-900 shadow-[0_8px_32px_rgba(0,0,0,0.08)] md:min-h-[540px]">
+    <div className="w-full overflow-x-clip">
+      {/* FULL-VIEWPORT HERO BANNER + SMOOTH FADE KE BAWAH */}
+      <section className="relative left-1/2 mb-10 min-h-[430px] w-screen -translate-x-1/2 overflow-hidden sm:min-h-[480px] md:mb-12 md:min-h-[calc(100vh-4.5rem)]">
         <img
           src="/images/produk/banner.jpg"
           alt="Banner RR Konveksi"
-          className="absolute inset-0 h-full w-full object-cover object-top"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[62%_22%] [mask-image:linear-gradient(to_bottom,black_65%,transparent_100%)] sm:object-[center_22%]"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#e8f4fa]/95 via-[#e8f4fa]/75 to-[#014871]/25 md:via-[#e8f4fa]/60" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#014871]/25 via-transparent to-white/20" />
 
-        <div className="relative z-10 flex min-h-[440px] max-w-2xl flex-col justify-center p-8 sm:p-12 md:min-h-[540px] md:p-16">
-          <div className="mb-4 inline-flex w-fit items-center gap-2 rounded-full border border-white/70 bg-white/65 px-3.5 py-1 text-xs font-bold text-[#014871] backdrop-blur-md">
-            <Star className="h-3.5 w-3.5 fill-current" /> RR Konveksi Custom
+        {/* Gradasi lembut agar teks putih dan bayangannya tetap kontras */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-900/45 via-slate-900/25 to-[#d9eef7]" />
+
+        <div className="relative z-10 mx-auto flex min-h-[430px] max-w-4xl flex-col items-center justify-center px-5 py-10 text-center sm:min-h-[480px] md:min-h-[calc(100vh-4.5rem)] md:py-12 lg:px-8">
+          <div className="rounded-3xl border border-white/60 bg-slate-900/25 px-5 py-7 shadow-[0_8px_32px_rgba(1,72,113,0.12)] backdrop-blur-md sm:border-0 sm:bg-transparent sm:px-4 sm:py-0 sm:shadow-none sm:backdrop-blur-none">
+            <h1 className="text-3xl font-extrabold leading-[1.1] tracking-tight text-white drop-shadow-[0_4px_14px_rgba(0,0,0,0.65)] sm:text-5xl md:text-6xl">
+              Wujudkan Seragam
+              <br />
+              Impianmu.
+            </h1>
+
+            <p className="mx-auto mt-3 max-w-md text-xs font-medium leading-relaxed text-white/95 drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)] sm:mt-4 sm:max-w-xl sm:text-sm md:text-base">
+              Pesan seragam custom dengan pilihan produk dan material sesuai kebutuhan. Kualitas
+              terjamin, harga bersahabat.
+            </p>
+
+            <div className="mt-6 sm:mt-8">
+              <a
+                href="#top-produk"
+                className="inline-flex items-center justify-center rounded-full border border-white/80 bg-white/80 px-6 py-3 text-xs font-bold text-[#014871] shadow-[0_8px_24px_rgba(1,72,113,0.18)] backdrop-blur-xl transition hover:bg-white sm:px-8 sm:py-3.5 sm:text-sm"
+              >
+                Lihat Katalog
+              </a>
+            </div>
           </div>
+        </div>
+      </section>
 
-          <h1 className="text-4xl font-extrabold leading-[1.08] tracking-tight text-[#014871] sm:text-5xl md:text-7xl">
-            Wujudkan<br />Seragam<br />Impianmu.
-          </h1>
-
-          <p className="mt-5 max-w-md text-sm font-medium leading-relaxed text-[#014871]/85 md:text-base">
-            Pesan seragam custom dengan pilihan produk dan material sesuai kebutuhan. Kualitas terjamin, harga bersahabat.
-          </p>
-
-          <div className="mt-8">
+      <div className="mx-auto max-w-7xl px-4 pb-8 sm:px-5 lg:px-8">
+        {/* TOP PRODUK */}
+        <section id="top-produk" className="mb-16 scroll-mt-20 md:mb-20">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-3 md:mb-8 md:gap-4">
+            <div>
+              <h2 className="flex items-center gap-2.5 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+                <span className="text-[#014871]">✦</span> Top Produk
+              </h2>
+              <p className="mt-1.5 text-xs text-slate-500 sm:text-sm">
+                Temukan produk yang sesuai dengan kebutuhanmu.
+              </p>
+            </div>
             <Link
               href="/katalog"
-              className="inline-flex items-center gap-2 rounded-full bg-[#014871] px-8 py-3.5 text-sm font-bold text-white shadow-xl transition hover:bg-[#2c6a8a]"
+              className="text-xs font-semibold text-[#2c6a8a] transition hover:text-[#3d8fb5] sm:text-sm"
             >
-              Lihat Katalog <span className="text-lg leading-none">&rarr;</span>
+              Lihat Semua
             </Link>
           </div>
-        </div>
-      </section>
 
-      {/* TOP PRODUK */}
-      <section className="mb-20">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 className="flex items-center gap-3 text-3xl font-extrabold tracking-tight text-slate-900">
-              <span className="text-[#014871]">✦</span> Top Produk
-            </h2>
-            <p className="mt-2 text-sm text-slate-500">Temukan produk yang sesuai dengan kebutuhanmu.</p>
-          </div>
-          <Link href="/katalog" className="text-sm font-semibold text-[#2c6a8a] transition hover:text-[#3d8fb5]">
-            Lihat Semua &rarr;
-          </Link>
-        </div>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:gap-6 lg:grid-cols-4">
+            {produkDariDB.map((product) => {
+              const hargaTermurah = product.daftarHarga[0]?.harga || 0;
+              const gambarPath = resolveGambarProduk(product);
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 md:gap-6">
-          {produkDariDB.map((product) => {
-            const hargaTermurah = product.daftarHarga[0]?.harga || 0;
-            const gambarPath = `/images/produk/${product.gambar}`;
+              return (
+                <Link href={`/katalog/${product.id}`} key={product.id} className="group block">
+                  <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl border border-white/50 bg-slate-100 transition-transform duration-300 group-hover:scale-[1.02] sm:rounded-2xl">
+                    {product.gambar ? (
+                      <img
+                        src={gambarPath}
+                        alt={product.nama}
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-110"
+                      />
+                    ) : (
+                      <Shirt
+                        className="h-12 w-12 text-slate-800/20 transition duration-500 group-hover:scale-110 sm:h-20 sm:w-20"
+                        strokeWidth={1.5}
+                      />
+                    )}
+                  </div>
 
-            return (
-              <Link href={`/katalog/${product.id}`} key={product.id} className="group block">
-                <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-2xl border border-white/50 bg-slate-100 transition-transform duration-300 group-hover:scale-[1.02]">
-                  {product.gambar ? (
-                    <img
-                      src={gambarPath}
-                      alt={product.nama}
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-110"
-                    />
-                  ) : (
-                    <Shirt className="h-20 w-20 text-slate-800/20 transition duration-500 group-hover:scale-110" strokeWidth={1.5} />
-                  )}
-                </div>
-
-                <div className="mt-4">
-                  <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#2c6a8a]">
-                    {product.kategori}
-                  </span>
-                  <h3 className="mt-1 line-clamp-1 text-lg font-bold text-slate-900">{product.nama}</h3>
-                  <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-slate-500">{product.deskripsi}</p>
-
-                  <div className="mt-3">
-                    <p className="text-[10px] uppercase tracking-wider text-slate-400">Mulai dari</p>
-                    <p className="text-lg font-extrabold text-[#2c6a8a]">
-                      {formatRupiah(hargaTermurah)}
-                      <span className="ml-1 text-xs font-normal text-slate-400">/pcs</span>
+                  <div className="mt-2.5 sm:mt-4">
+                    <span className="text-[9px] font-extrabold uppercase tracking-widest text-[#2c6a8a] sm:text-[10px]">
+                      {product.kategori}
+                    </span>
+                    <h3 className="mt-0.5 line-clamp-1 text-sm font-bold text-slate-900 sm:mt-1 sm:text-lg">
+                      {product.nama}
+                    </h3>
+                    <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-slate-500 sm:mt-1 sm:text-sm">
+                      {product.deskripsi}
                     </p>
-                    <p className="mt-1 text-[10px] leading-snug text-slate-400">
-                      Min. {MIN_ORDER} pcs ·{' '}
-                      <span className="font-semibold text-amber-600">
-                        +{formatRupiah(EXTRA_FEE)}/pcs
-                      </span>{' '}
-                      di bawah {MIN_ORDER}
+
+                    <div className="mt-2 sm:mt-3">
+                      <p className="text-[9px] uppercase tracking-wider text-slate-400 sm:text-[10px]">
+                        Mulai dari
+                      </p>
+                      <p className="text-sm font-extrabold text-[#2c6a8a] sm:text-lg">
+                        {formatRupiah(hargaTermurah)}
+                        <span className="ml-0.5 text-[10px] font-normal text-slate-400 sm:ml-1 sm:text-xs">
+                          /pcs
+                        </span>
+                      </p>
+                      <p className="mt-0.5 text-[9px] leading-snug text-slate-400 sm:mt-1 sm:text-[10px]">
+                        Min. {MIN_ORDER} pcs ·{' '}
+                        <span className="font-semibold text-amber-600">
+                          +{formatRupiah(EXTRA_FEE)}/pcs
+                        </span>{' '}
+                        di bawah {MIN_ORDER}
+                      </p>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* TOP MATERIAL */}
+        <section className="mb-16 md:mb-20">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-3 md:mb-8 md:gap-4">
+            <div>
+              <h2 className="flex items-center gap-2.5 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+                <span className="text-[#014871]">✦</span> Top Material
+              </h2>
+              <p className="mt-1.5 text-xs text-slate-500 sm:text-sm">
+                Pilihan material terbaik untuk kebutuhan seragam custom.
+              </p>
+            </div>
+            <Link
+              href="/material"
+              className="text-xs font-semibold text-[#2c6a8a] transition hover:text-[#3d8fb5] sm:text-sm"
+            >
+              Lihat Semua
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:gap-6 lg:grid-cols-4">
+            {bahanDariDB.map((material) => {
+              const gambarPath = `/images/material/${material.gambar}`;
+
+              return (
+                <Link href="/material" key={material.id} className="group block">
+                  <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl border border-white/50 bg-slate-100 transition-transform duration-300 group-hover:scale-[1.02] sm:rounded-2xl">
+                    {material.gambar ? (
+                      <img
+                        src={gambarPath}
+                        alt={material.nama}
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-110"
+                      />
+                    ) : (
+                      <Scissors
+                        className="h-12 w-12 text-slate-800/20 transition duration-500 group-hover:scale-110 sm:h-16 sm:w-16"
+                        strokeWidth={1.5}
+                      />
+                    )}
+                  </div>
+
+                  <div className="mt-2.5 sm:mt-4">
+                    <h3 className="line-clamp-1 text-sm font-bold text-slate-900 sm:text-lg">
+                      {material.nama}
+                    </h3>
+                    <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-slate-500 sm:mt-1 sm:text-sm">
+                      {material.deskripsi || 'Belum ada deskripsi.'}
                     </p>
                   </div>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* TOP MATERIAL */}
-      <section className="mb-20">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 className="flex items-center gap-3 text-3xl font-extrabold tracking-tight text-slate-900">
-              <span className="text-[#014871]">✦</span> Material Populer
-            </h2>
-            <p className="mt-2 text-sm text-slate-500">Pilihan material terbaik untuk kebutuhan seragam custom.</p>
+                </Link>
+              );
+            })}
           </div>
-          <Link href="/material" className="text-sm font-semibold text-[#2c6a8a] transition hover:text-[#3d8fb5]">
-            Lihat Semua &rarr;
-          </Link>
-        </div>
+        </section>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 md:gap-6">
-          {bahanDariDB.map((material) => {
-            const gambarPath = `/images/material/${material.gambar}`;
+        {/* BANNER KONSULTASI (SATU CARD: BARCODE DI KIRI, KONTEN DI KANAN) */}
+        <section className="mb-16">
+          <div className="relative grid grid-cols-1 items-center gap-8 overflow-hidden rounded-[2rem] border border-white/60 bg-white/30 p-6 shadow-[0_8px_32px_rgba(0,0,0,0.05)] backdrop-blur-2xl sm:p-8 md:grid-cols-12 md:p-12 lg:p-14">
+            <div className="pointer-events-none absolute -bottom-10 -right-10 h-40 w-40 rounded-full bg-white/30 blur-2xl" />
 
-            return (
-              <Link href="/material" key={material.id} className="group block">
-                <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-2xl border border-white/50 bg-slate-100 transition-transform duration-300 group-hover:scale-[1.02]">
-                  {material.gambar ? (
-                    <img
-                      src={gambarPath}
-                      alt={material.nama}
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-110"
-                    />
-                  ) : (
-                    <Scissors className="h-16 w-16 text-slate-800/20 transition duration-500 group-hover:scale-110" strokeWidth={1.5} />
-                  )}
-                </div>
+            <div className="relative z-10 flex flex-col items-center justify-center md:col-span-5">
+              <div className="w-full max-w-[220px] rounded-2xl border border-white/70 bg-white p-3 shadow-md sm:max-w-[260px] sm:p-3.5">
+                <img
+                  src="/images/barcode.jpg"
+                  alt="Barcode Konsultasi RR Konveksi"
+                  className="aspect-square w-full rounded-xl object-cover"
+                />
+              </div>
+              <p className="mt-2.5 text-center text-xs font-semibold text-slate-600">
+                Scan barcode untuk konsultasi cepat
+              </p>
+            </div>
 
-                <div className="mt-4">
-                  <h3 className="text-lg font-bold text-slate-900">{material.nama}</h3>
-                  <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-slate-500">
-                    {material.deskripsi || 'Belum ada deskripsi.'}
-                  </p>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* BANNER KONSULTASI */}
-      <section className="mb-16 grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div className="relative flex min-h-[300px] flex-col items-center justify-center gap-3 overflow-hidden rounded-[2rem] border border-white/60 bg-white/30 p-8 shadow-[0_8px_32px_rgba(0,0,0,0.05)] backdrop-blur-xl md:min-h-[420px]">
-          <div className="rounded-2xl bg-white p-4 shadow-md">
-            <img
-              src="/images/barcode.jpg"
-              alt="QR / Barcode Konsultasi RR Konveksi"
-              className="h-52 w-52 object-contain md:h-64 md:w-64"
-            />
+            <div className="relative z-10 flex flex-col justify-center md:col-span-7">
+              <h2 className="text-3xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-4xl md:text-5xl">
+                Punya Desain
+                <br />
+                <span className="text-[#014871]">Sendiri?</span>
+              </h2>
+              <p className="mt-4 max-w-lg text-sm font-medium leading-relaxed text-slate-700 md:text-base">
+                Konsultasikan kebutuhan konveksimu bersama RR Konveksi. Tim kami siap membantu
+                membahas pesanan custom mulai dari desain, bahan, hingga estimasi biaya.
+              </p>
+              <div className="mt-8">
+                <a
+                  href={SOCIAL.wa}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full border-2 border-[#014871] px-8 py-3 text-sm font-bold text-[#014871] transition hover:bg-[#014871] hover:text-white"
+                >
+                  Hubungi Admin <span className="text-lg leading-none">&rarr;</span>
+                </a>
+              </div>
+            </div>
           </div>
-          <p className="text-center text-xs font-semibold text-slate-600">
-            Scan kode untuk konsultasi cepat
-          </p>
-        </div>
-
-        <div className="relative flex flex-col justify-center overflow-hidden rounded-[2rem] border border-white/60 bg-white/30 p-10 shadow-[0_8px_32px_rgba(0,0,0,0.05)] backdrop-blur-2xl md:p-16">
-          <div className="absolute -bottom-10 -right-10 h-40 w-40 rounded-full bg-white/30 blur-2xl" />
-
-          <h2 className="relative z-10 text-4xl font-extrabold leading-tight tracking-tight text-slate-900 md:text-5xl">
-            Punya Desain<br />
-            <span className="text-[#014871]">Sendiri?</span>
-          </h2>
-          <p className="relative z-10 mt-4 max-w-sm text-sm font-medium leading-relaxed text-slate-700 md:text-base">
-            Konsultasikan kebutuhan konveksimu bersama RR Konveksi. Tim kami siap membantu membahas pesanan custom mulai dari desain, bahan, hingga estimasi biaya.
-          </p>
-          <div className="relative z-10 mt-8">
-            <a
-              href={SOCIAL.wa}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border-2 border-[#014871] px-8 py-3 text-sm font-bold text-[#014871] transition hover:bg-[#014871] hover:text-white"
-            >
-              Hubungi Admin <span className="text-lg leading-none">&rarr;</span>
-            </a>
-          </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   );
 }

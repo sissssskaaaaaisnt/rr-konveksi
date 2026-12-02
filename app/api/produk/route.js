@@ -26,6 +26,7 @@ export async function POST(request) {
         kategori: body.kategori,
         deskripsi: body.deskripsi,
         gambar: body.gambar,
+        isArchived: false, // 👈 Otomatis aktif saat dibuat
         daftarHarga: {
           create: {
             bahanId: bahanDefault?.id || '',

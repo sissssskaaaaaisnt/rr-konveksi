@@ -44,6 +44,9 @@ const MONTHS = [
   { value: '12', label: 'Desember' },
 ];
 
+const glassCard =
+  'rounded-2xl border border-white/95 bg-white/80 shadow-[0_10px_28px_-10px_rgba(1,72,113,0.16)] ring-1 ring-inset ring-[#014871]/10 backdrop-blur-2xl';
+
 function formatRupiah(n) {
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
@@ -224,127 +227,186 @@ export default function OwnerPengeluaranPage() {
 
   if (loading && !user) {
     return (
-      <div className="p-10 text-center text-sm text-slate-500">
+      <div className={`${glassCard} p-8 text-center text-xs font-semibold text-slate-600 sm:p-10 sm:text-sm`}>
         Memuat data pengeluaran...
       </div>
     );
   }
 
   return (
-    <div className="w-full space-y-5 text-slate-900">
-      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-xl font-extrabold text-slate-900">Pengeluaran</h1>
-          <p className="text-xs text-slate-500">
-            Catatan pengeluaran operasional Owner dan riwayat pengeluaran bahan Admin dari database.
+    <div className="w-full space-y-3.5 text-slate-900 sm:space-y-5">
+      {/* HEADER */}
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+        <div className="min-w-0">
+          <h1 className="text-lg font-extrabold text-[#014871] sm:text-xl">Pengeluaran</h1>
+          <p className="text-xs text-slate-600">
+            Catatan pengeluaran operasional Owner dan riwayat pengeluaran bahan Admin.
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => openModal(null)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#014871] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#2c6a8a]"
+          className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#014871] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#2c6a8a] sm:w-auto"
         >
-          <Plus className="h-4 w-4" /> Tambah Pengeluaran
+          <Plus className="h-4 w-4 shrink-0" />
+          <span>Tambah Pengeluaran</span>
         </button>
       </div>
 
       {/* RINGKASAN PENGELUARAN */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-slate-200/90 bg-white p-4">
-          <p className="text-[11px] font-bold uppercase text-slate-500">
-            Total Pengeluaran (Filter Aktif)
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+        <div className={`${glassCard} min-w-0 p-3.5 sm:p-4`}>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 sm:text-[11px]">
+            Total Pengeluaran
           </p>
-          <p className="mt-1 text-lg font-extrabold text-[#014871]">
+          <p className="mt-1 break-words text-sm font-extrabold tabular-nums text-[#014871] sm:text-lg">
             {formatRupiah(totalPengeluaran)}
           </p>
         </div>
-        <div className="rounded-xl border border-slate-200/90 bg-white p-4">
-          <p className="text-[11px] font-bold uppercase text-slate-500">
-            Jumlah Transaksi Pengeluaran
+        <div className={`${glassCard} min-w-0 p-3.5 sm:p-4`}>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 sm:text-[11px]">
+            Jumlah Transaksi
           </p>
-          <p className="mt-1 text-lg font-extrabold text-slate-900">
+          <p className="mt-1 text-sm font-extrabold tabular-nums text-slate-900 sm:text-lg">
             {items.length} Transaksi
           </p>
         </div>
       </div>
 
       {/* FILTER */}
-      <div className="rounded-xl border border-slate-200/90 bg-white p-3.5">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-2">
-            <Filter className="h-4 w-4 text-[#3d8fb5]" />
-            <input
-              type="date"
-              value={tanggalFilter}
-              onChange={(e) => setTanggalFilter(e.target.value)}
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900"
-            />
-            <select
-              value={bulanFilter}
-              onChange={(e) => setBulanFilter(e.target.value)}
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900"
-            >
-              {MONTHS.map((m) => (
-                <option key={m.value} value={m.value} className="bg-white text-slate-900">
-                  {m.label}
-                </option>
-              ))}
-            </select>
-            <select
-              value={penanggungFilter}
-              onChange={(e) => setPenanggungFilter(e.target.value)}
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900"
-            >
-              <option value="all" className="bg-white text-slate-900">
-                Semua Penanggung Jawab
+      <div className={`${glassCard} space-y-2.5 p-3 sm:p-3.5`}>
+        <div className="flex flex-wrap items-center gap-2">
+          <Filter className="h-3.5 w-3.5 shrink-0 text-[#014871] sm:h-4 sm:w-4" />
+          <input
+            type="date"
+            value={tanggalFilter}
+            onChange={(e) => setTanggalFilter(e.target.value)}
+            aria-label="Filter tanggal"
+            className="min-w-0 flex-1 rounded-xl border border-white/90 bg-white/80 px-2.5 py-1.5 text-xs font-semibold text-slate-900 outline-none focus:border-[#014871] sm:flex-none"
+          />
+          <select
+            value={bulanFilter}
+            onChange={(e) => setBulanFilter(e.target.value)}
+            aria-label="Filter bulan"
+            className="min-w-0 flex-1 rounded-xl border border-white/90 bg-white/80 px-2.5 py-1.5 text-xs font-semibold text-slate-900 outline-none focus:border-[#014871] sm:flex-none"
+          >
+            {MONTHS.map((m) => (
+              <option key={m.value} value={m.value} className="bg-white text-slate-900">
+                {m.label}
               </option>
-              <option value="OWNER" className="bg-white text-slate-900">
-                OWNER
+            ))}
+          </select>
+          <select
+            value={penanggungFilter}
+            onChange={(e) => setPenanggungFilter(e.target.value)}
+            aria-label="Filter penanggung jawab"
+            className="min-w-0 flex-1 rounded-xl border border-white/90 bg-white/80 px-2.5 py-1.5 text-xs font-semibold text-slate-900 outline-none focus:border-[#014871] sm:flex-none"
+          >
+            <option value="all" className="bg-white text-slate-900">
+              Semua PJ
+            </option>
+            <option value="OWNER" className="bg-white text-slate-900">
+              OWNER
+            </option>
+            <option value="ADMIN" className="bg-white text-slate-900">
+              ADMIN
+            </option>
+          </select>
+          <select
+            value={kategoriFilter}
+            onChange={(e) => setKategoriFilter(e.target.value)}
+            aria-label="Filter kategori"
+            className="w-full rounded-xl border border-white/90 bg-white/80 px-2.5 py-1.5 text-xs font-semibold text-slate-900 outline-none focus:border-[#014871] sm:w-auto"
+          >
+            <option value="all" className="bg-white text-slate-900">
+              Semua Kategori
+            </option>
+            {[...KATEGORI_PENGELUARAN_OWNER, ...KATEGORI_PENGELUARAN_BAHAN].map((k) => (
+              <option key={k} value={k} className="bg-white text-slate-900">
+                {k}
               </option>
-              <option value="ADMIN" className="bg-white text-slate-900">
-                ADMIN
-              </option>
-            </select>
-            <select
-              value={kategoriFilter}
-              onChange={(e) => setKategoriFilter(e.target.value)}
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900"
-            >
-              <option value="all" className="bg-white text-slate-900">
-                Semua Kategori
-              </option>
-              {[...KATEGORI_PENGELUARAN_OWNER, ...KATEGORI_PENGELUARAN_BAHAN].map((k) => (
-                <option key={k} value={k} className="bg-white text-slate-900">
-                  {k}
-                </option>
-              ))}
-            </select>
-          </div>
+            ))}
+          </select>
+        </div>
 
-          <div className="relative w-full lg:w-64">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari kode, kategori, keterangan..."
-              className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400"
-            />
-          </div>
+        <div className="relative w-full sm:max-w-sm">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari kode, kategori, keterangan..."
+            className="w-full rounded-xl border border-white/90 bg-white/80 py-1.5 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#014871] focus:bg-white"
+          />
         </div>
       </div>
 
       {errorMsg && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700">
+        <div className="rounded-xl border border-rose-200 bg-rose-50/90 px-4 py-3 text-xs font-semibold text-rose-700">
           {errorMsg}
         </div>
       )}
 
-      {/* TABEL PENGELUARAN */}
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+      {/* DAFTAR MODE HP (CARD) */}
+      <div className="space-y-2.5 sm:hidden">
+        {items.map((row) => (
+          <div key={row.id} className={`${glassCard} min-w-0 p-3.5`}>
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold text-[#014871]">
+                  {row.kode || `#${row.id}`} · {row.penanggung_jawab}
+                </p>
+                <p className="mt-0.5 break-words text-sm font-bold text-slate-900">
+                  {row.kategori}
+                </p>
+                <p className="text-[11px] text-slate-500">{formatTanggal(row.tanggal)}</p>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => openModal(row)}
+                  aria-label="Edit pengeluaran"
+                  className="rounded-lg border border-white/90 bg-white/85 p-1.5 text-slate-700 hover:bg-white"
+                >
+                  <Edit2 className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(row)}
+                  aria-label="Hapus pengeluaran"
+                  className="rounded-lg border border-rose-100 bg-rose-50/90 p-1.5 text-rose-600 hover:bg-rose-100"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+
+            {row.keterangan && (
+              <p className="mt-2 break-words text-xs text-slate-600">{row.keterangan}</p>
+            )}
+
+            <div className="mt-2.5 flex items-center justify-between border-t border-slate-200/70 pt-2 text-xs">
+              <span className="text-slate-500">Nominal</span>
+              <span className="font-extrabold tabular-nums text-[#014871]">
+                {formatRupiah(row.nominal)}
+              </span>
+            </div>
+          </div>
+        ))}
+
+        {items.length === 0 && !loading && (
+          <div className={`${glassCard} p-8 text-center text-xs font-semibold text-slate-500`}>
+            Belum ada data pengeluaran pada filter ini.
+          </div>
+        )}
+      </div>
+
+      {/* TABEL MODE DESKTOP / TABLET */}
+      <div className={`${glassCard} hidden overflow-x-auto sm:block`}>
         <table className="w-full text-left text-xs text-slate-700">
-          <thead className="border-b border-slate-200 bg-slate-50 uppercase text-slate-500">
+          <thead className="border-b border-slate-200/80 bg-white/70 uppercase text-slate-500">
             <tr>
               <th className="px-4 py-3 font-bold">Kode</th>
               <th className="px-4 py-3 font-bold">Tanggal</th>
@@ -355,9 +417,9 @@ export default function OwnerPengeluaranPage() {
               <th className="px-4 py-3 text-right font-bold">Aksi</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-slate-200/60 bg-white/50">
             {items.map((row) => (
-              <tr key={row.id} className="hover:bg-slate-50/60">
+              <tr key={row.id} className="hover:bg-white/80">
                 <td className="px-4 py-3 font-bold text-[#014871]">
                   {row.kode || `#${row.id}`}
                 </td>
@@ -365,7 +427,7 @@ export default function OwnerPengeluaranPage() {
                 <td className="px-4 py-3 font-medium text-slate-900">{row.kategori}</td>
                 <td className="px-4 py-3">{row.penanggung_jawab}</td>
                 <td className="px-4 py-3">{row.keterangan || '-'}</td>
-                <td className="px-4 py-3 text-right font-extrabold">
+                <td className="px-4 py-3 text-right font-extrabold tabular-nums">
                   {formatRupiah(row.nominal)}
                 </td>
                 <td className="px-4 py-3 text-right">
@@ -399,12 +461,12 @@ export default function OwnerPengeluaranPage() {
 
       {/* MODAL TAMBAH / EDIT PENGELUARAN */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-end justify-center p-2.5 sm:items-center sm:p-4">
           <div
             onClick={() => !saving && setModalOpen(false)}
-            className="absolute inset-0 bg-slate-900/40"
+            className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
           />
-          <div className="relative z-10 w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-xl">
+          <div className="relative z-10 w-full max-w-md rounded-2xl border border-white/90 bg-white p-5 text-slate-900 shadow-xl sm:p-6">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-base font-extrabold text-slate-900">
                 {editingRow ? 'Edit Pengeluaran' : 'Tambah Pengeluaran'}
@@ -412,7 +474,7 @@ export default function OwnerPengeluaranPage() {
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="text-slate-400 hover:text-slate-700"
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -426,7 +488,7 @@ export default function OwnerPengeluaranPage() {
                 <select
                   value={form.kategori}
                   onChange={(e) => setForm({ ...form, kategori: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none focus:border-[#014871]"
                 >
                   {[...KATEGORI_PENGELUARAN_OWNER, ...KATEGORI_PENGELUARAN_BAHAN].map((k) => (
                     <option key={k} value={k} className="bg-white text-slate-900">
@@ -436,7 +498,7 @@ export default function OwnerPengeluaranPage() {
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
                     Nominal (Rp)
@@ -448,7 +510,7 @@ export default function OwnerPengeluaranPage() {
                     value={form.nominal}
                     onChange={(e) => setForm({ ...form, nominal: e.target.value })}
                     placeholder="0"
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 placeholder:text-slate-400"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#014871]"
                   />
                 </div>
                 <div>
@@ -460,7 +522,7 @@ export default function OwnerPengeluaranPage() {
                     required
                     value={form.tanggal}
                     onChange={(e) => setForm({ ...form, tanggal: e.target.value })}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none focus:border-[#014871]"
                   />
                 </div>
               </div>
@@ -474,7 +536,7 @@ export default function OwnerPengeluaranPage() {
                   value={form.bukti}
                   onChange={(e) => setForm({ ...form, bukti: e.target.value })}
                   placeholder="Link atau nama file bukti"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 placeholder:text-slate-400"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#014871]"
                 />
               </div>
 
@@ -487,7 +549,7 @@ export default function OwnerPengeluaranPage() {
                   value={form.keterangan}
                   onChange={(e) => setForm({ ...form, keterangan: e.target.value })}
                   placeholder="Catatan pengeluaran"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 placeholder:text-slate-400"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#014871]"
                 />
               </div>
 
@@ -506,7 +568,7 @@ export default function OwnerPengeluaranPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#014871] px-4 py-2 text-xs font-bold text-white"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#014871] px-4 py-2 text-xs font-bold text-white hover:bg-[#2c6a8a]"
                 >
                   <Save className="h-3.5 w-3.5" /> {saving ? 'Menyimpan...' : 'Simpan'}
                 </button>

@@ -22,6 +22,7 @@ model Produk {
   kategori    String
   deskripsi   String   @db.Text
   gambar      String?
+   isArchived  Boolean  @default(false) @map("is_archived")
   daftarHarga Harga[]
   createdAt   DateTime @default(now())
 }

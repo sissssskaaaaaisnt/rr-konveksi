@@ -16,11 +16,45 @@ function formatRupiah(price) {
   }).format(price);
 }
 
+function resolveGambarProduk(produk) {
+  const raw = String(
+    produk?.gambar ||
+      produk?.foto ||
+      produk?.image ||
+      produk?.thumbnail ||
+      ''
+  ).trim();
+
+  if (raw) {
+    if (
+      raw.startsWith('http://') ||
+      raw.startsWith('https://') ||
+      raw.startsWith('data:image/')
+    ) {
+      return raw;
+    }
+
+    const clean = raw.replace(/^\/+/, '').replace(/^public\//, '');
+
+    if (clean.startsWith('images/')) return `/${clean}`;
+    if (clean.startsWith('produk/')) return `/images/${clean}`;
+    if (clean.includes('/')) return `/${clean}`;
+
+    return `/images/produk/${clean}`;
+  }
+
+  return '/images/LOGO RR CORP.png';
+}
+
 export default async function ProdukDetailPage({ params }) {
   const { id } = await params;
 
-  const produk = await prisma.produk.findUnique({
-    where: { id },
+  // 👇 MENGGUNAKAN findFirst DAN FILTER PRODUK YANG DIARSIPKAN
+  const produk = await prisma.produk.findFirst({
+    where: {
+      id: id,
+      isArchived: false,
+    },
     include: {
       daftarHarga: {
         where: {
@@ -40,7 +74,7 @@ export default async function ProdukDetailPage({ params }) {
           <Shirt className="mx-auto h-16 w-16 text-[#3d8fb5]/50" strokeWidth={1.5} />
           <h1 className="mt-4 text-2xl font-extrabold text-slate-900">Produk tidak ditemukan</h1>
           <Link
-            href="/produk"
+            href="/katalog"
             className="mt-6 inline-block rounded-xl bg-[#3d8fb5] px-6 py-3 text-sm font-bold text-white shadow-md"
           >
             &larr; Kembali ke Katalog
@@ -57,7 +91,7 @@ export default async function ProdukDetailPage({ params }) {
       <div className="mb-6 flex items-center gap-2 text-xs text-slate-500">
         <Link href="/" className="hover:text-[#3d8fb5]">Beranda</Link>
         <ChevronRight className="h-3 w-3" />
-        <Link href="/produk" className="hover:text-[#3d8fb5]">Produk</Link>
+        <Link href="/katalog" className="hover:text-[#3d8fb5]">Produk</Link>
         <ChevronRight className="h-3 w-3" />
         <span className="font-semibold text-slate-900">{produk.nama}</span>
       </div>
@@ -66,7 +100,7 @@ export default async function ProdukDetailPage({ params }) {
         <div>
           <div className="group relative flex aspect-square items-center justify-center overflow-hidden rounded-3xl border border-white/60 bg-slate-100 shadow-xl backdrop-blur-xl">
             <img
-              src={`/images/produk/${produk.gambar}`}
+              src={resolveGambarProduk(produk)}
               alt={produk.nama}
               className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
             />

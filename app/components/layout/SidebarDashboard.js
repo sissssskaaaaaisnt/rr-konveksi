@@ -35,7 +35,6 @@ const menuOwner = [
   { label: 'Dashboard', href: '/owner', icon: LayoutDashboard },
   { label: 'Pesanan', href: '/owner/pesanan', icon: Package },
   { label: 'Data Pelanggan', href: '/owner/pelanggan', icon: ShoppingBag },
-  { label: 'Pengeluaran', href: '/owner/pengeluaran', icon: TrendingDown },
   { label: 'Laporan Keuntungan', href: '/owner/laporan-keuntungan', icon: TrendingUp },
 ];
 

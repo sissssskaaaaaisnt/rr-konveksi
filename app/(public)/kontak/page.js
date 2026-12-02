@@ -1,22 +1,44 @@
 'use client';
 
 import { useState } from 'react';
-import { MapPin, Phone, Mail, Send } from 'lucide-react';
+import { MapPin, Phone, Mail, Send, ExternalLink } from 'lucide-react';
+
+const CONTACTS = {
+  waAdminNumber: '6285920577796',
+  waAdminDisplay: '0859-2057-7796',
+  waOwnerNumber: '6285231404820',
+  waOwnerDisplay: '0852-3140-4820',
+  emailResmi: 'rrcorporation30@gmail.com',
+  emailOwner: 'ryan.dhembeg05@gmail.com',
+  alamatSingkat: 'Jl. Raya Telang, Bangkalan, Madura',
+  mapsUrl: 'https://goo.gl/maps/e9EAnga92UMz8NBKA',
+  mapsEmbedUrl:
+    'https://www.google.com/maps?q=Jl.+Raya+Telang,+Kamal,+Kabupaten+Bangkalan,+Jawa+Timur&output=embed',
+};
 
 export default function KontakPage() {
   const [formData, setFormData] = useState({
     nama: '',
-    telepon: '',
-    email: '',
     barang: '',
     keterangan: '',
   });
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const adminWA = '6285231404820';
-    const text = `Halo Admin RR Konveksi,%0A%0ASaya ingin konsultasi pesanan:%0A*Nama:* ${formData.nama}%0A*No. HP:* ${formData.telepon}%0A*Email:* ${formData.email}%0A*Barang:* ${formData.barang}%0A*Pesan:* ${formData.keterangan}`;
-    window.open(`https://wa.me/${adminWA}?text=${text}`, '_blank');
+    const lines = [
+      'Halo Admin RR Konveksi,',
+      '',
+      'Saya ingin konsultasi pesanan:',
+      `*Nama:* ${formData.nama}`,
+      `*Barang:* ${formData.barang}`,
+      `*Pesan:* ${formData.keterangan || '-'}`,
+    ];
+    const text = encodeURIComponent(lines.join('\n'));
+    window.open(
+      `https://wa.me/${CONTACTS.waAdminNumber}?text=${text}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
   };
 
   const handleChange = (e) => {
@@ -24,105 +46,179 @@ export default function KontakPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-5 py-16 lg:px-8">
-      
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-5 sm:py-16 lg:px-8">
       {/* 1. HEADER KONTAK */}
-      <div className="mb-10 text-center">
-        <h1 className="text-4xl font-extrabold text-slate-900 mb-4">Kontak Kami</h1>
-        <p className="text-slate-600 max-w-2xl mx-auto">
-          Punya pertanyaan seputar pesanan, bahan, atau ingin konsultasi desain? Silakan isi formulir di bawah ini atau hubungi kami melalui kontak yang tersedia.
+      <div className="mb-7 text-center sm:mb-10">
+        <h1 className="mb-2.5 text-3xl font-extrabold tracking-tight text-slate-900 sm:mb-4 sm:text-4xl">
+          Kontak Kami
+        </h1>
+        <p className="mx-auto max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-sm md:text-base">
+          Punya pertanyaan seputar pesanan, bahan, atau ingin konsultasi desain? Silakan isi
+          formulir di bawah ini atau hubungi kami melalui kontak yang tersedia.
         </p>
       </div>
 
-      {/* 2. INFO KONTAK (Ditaruh di atas) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-12">
-        <div className="flex items-center gap-4 rounded-2xl border border-white/60 bg-white/40 p-6 shadow-sm backdrop-blur-md">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-[#3d8fb5] shadow-sm">
-            <Phone className="h-6 w-6" />
+      {/* 2. INFO KONTAK SEJAJAR 3 KOLOM (DISEMBUNYIKAN DI MODE HP) */}
+      <div className="mb-12 hidden grid-cols-3 gap-4 sm:grid">
+        <a
+          href={`https://wa.me/${CONTACTS.waAdminNumber}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group flex items-center gap-4 rounded-2xl border border-white/60 bg-white/45 p-5 shadow-sm backdrop-blur-md transition hover:-translate-y-0.5 hover:bg-white/80 hover:shadow-md"
+        >
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-[#3d8fb5] shadow-sm transition group-hover:bg-[#3d8fb5] group-hover:text-white">
+            <Phone className="h-5 w-5" />
           </div>
-          <div>
-            <h4 className="font-bold text-slate-900">WhatsApp Admin</h4>
-            <p className="text-sm text-slate-600 mt-1">0852-3140-4820</p>
+          <div className="min-w-0">
+            <h4 className="text-base font-bold text-slate-900 group-hover:text-[#2c6a8a]">
+              WhatsApp Admin
+            </h4>
+            <p className="mt-1 text-sm text-slate-600">{CONTACTS.waAdminDisplay}</p>
           </div>
-        </div>
+        </a>
 
-        <div className="flex items-center gap-4 rounded-2xl border border-white/60 bg-white/40 p-6 shadow-sm backdrop-blur-md">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-[#3d8fb5] shadow-sm">
-            <Mail className="h-6 w-6" />
+        <a
+          href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(CONTACTS.emailResmi)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group flex items-center gap-4 rounded-2xl border border-white/60 bg-white/45 p-5 shadow-sm backdrop-blur-md transition hover:-translate-y-0.5 hover:bg-white/80 hover:shadow-md"
+        >
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-[#3d8fb5] shadow-sm transition group-hover:bg-[#3d8fb5] group-hover:text-white">
+            <Mail className="h-5 w-5" />
           </div>
-          <div>
-            <h4 className="font-bold text-slate-900">Email Resmi</h4>
-            <p className="text-sm text-slate-600 mt-1">hello@rrkonveksi.com</p>
+          <div className="min-w-0">
+            <h4 className="text-base font-bold text-slate-900 group-hover:text-[#2c6a8a]">
+              Email Resmi
+            </h4>
+            <p className="mt-1 truncate text-sm text-slate-600">{CONTACTS.emailResmi}</p>
           </div>
-        </div>
+        </a>
 
-        <div className="flex items-center gap-4 rounded-2xl border border-white/60 bg-white/40 p-6 shadow-sm backdrop-blur-md">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-[#3d8fb5] shadow-sm">
-            <MapPin className="h-6 w-6" />
+        <a
+          href={CONTACTS.mapsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group flex items-center gap-4 rounded-2xl border border-white/60 bg-white/45 p-5 shadow-sm backdrop-blur-md transition hover:-translate-y-0.5 hover:bg-white/80 hover:shadow-md"
+        >
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-[#3d8fb5] shadow-sm transition group-hover:bg-[#3d8fb5] group-hover:text-white">
+            <MapPin className="h-5 w-5" />
           </div>
-          <div>
-            <h4 className="font-bold text-slate-900">Alamat Pabrik</h4>
-            <p className="text-sm text-slate-600 mt-1">Jl. Raya Telang, Bangkalan</p>
+          <div className="min-w-0">
+            <h4 className="text-base font-bold text-slate-900 group-hover:text-[#2c6a8a]">
+              Alamat Kantor
+            </h4>
+            <p className="mt-1 text-sm text-slate-600">{CONTACTS.alamatSingkat}</p>
           </div>
-        </div>
+        </a>
       </div>
 
-      {/* 3. AREA FORM & MAP (Split 2 Kolom) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-        
+      {/* 3. AREA FORM & MAP COMPACT */}
+      <div className="grid grid-cols-1 items-start gap-6 sm:gap-8 lg:grid-cols-2">
         {/* KIRI: FORM KONTAK */}
-        <div className="rounded-3xl border border-white/60 bg-white/40 p-8 shadow-xl backdrop-blur-xl">
-          <h2 className="text-2xl font-bold text-slate-900 mb-6">Kirim Pesan Cepat</h2>
-          
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1">Nama Lengkap</label>
-                <input type="text" name="nama" required onChange={handleChange} className="w-full rounded-xl border border-white/50 bg-white/60 px-4 py-3 text-slate-800 outline-none focus:border-[#5aa8c9] focus:ring-2 focus:ring-[#5aa8c9]/30" placeholder="Masukkan nama" />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1">No. Telepon / WA</label>
-                <input type="tel" name="telepon" required onChange={handleChange} className="w-full rounded-xl border border-white/50 bg-white/60 px-4 py-3 text-slate-800 outline-none focus:border-[#5aa8c9] focus:ring-2 focus:ring-[#5aa8c9]/30" placeholder="0812xxxx" />
-              </div>
-            </div>
-            
+        <div className="rounded-2xl border border-white/60 bg-white/40 p-5 shadow-xl backdrop-blur-xl sm:rounded-3xl sm:p-8">
+          <h2 className="mb-1.5 text-xl font-bold text-slate-900 sm:mb-2 sm:text-2xl">
+            Kirim Pesan Cepat
+          </h2>
+          <p className="mb-5 text-xs text-slate-500 sm:mb-6">
+            Pesan otomatis diarahkan ke WhatsApp Admin ({CONTACTS.waAdminDisplay}).
+          </p>
+
+          <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4">
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1">Email</label>
-              <input type="email" name="email" required onChange={handleChange} className="w-full rounded-xl border border-white/50 bg-white/60 px-4 py-3 text-slate-800 outline-none focus:border-[#5aa8c9] focus:ring-2 focus:ring-[#5aa8c9]/30" placeholder="email@anda.com" />
+              <label className="mb-1 block text-xs font-semibold text-slate-700 sm:text-sm">
+                Nama Lengkap
+              </label>
+              <input
+                type="text"
+                name="nama"
+                required
+                value={formData.nama}
+                onChange={handleChange}
+                className="w-full rounded-xl border border-white/50 bg-white/60 px-3.5 py-2.5 text-xs text-slate-900 outline-none focus:border-[#5aa8c9] focus:ring-2 focus:ring-[#5aa8c9]/30 sm:px-4 sm:py-3 sm:text-sm"
+                placeholder="Masukkan nama"
+              />
             </div>
-            
+
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1">Barang yang ingin dipesan</label>
-              <input type="text" name="barang" required onChange={handleChange} className="w-full rounded-xl border border-white/50 bg-white/60 px-4 py-3 text-slate-800 outline-none focus:border-[#5aa8c9] focus:ring-2 focus:ring-[#5aa8c9]/30" placeholder="Cth: PDH, Jaket, Polo..." />
+              <label className="mb-1 block text-xs font-semibold text-slate-700 sm:text-sm">
+                Barang yang ingin dipesan
+              </label>
+              <input
+                type="text"
+                name="barang"
+                required
+                value={formData.barang}
+                onChange={handleChange}
+                className="w-full rounded-xl border border-white/50 bg-white/60 px-3.5 py-2.5 text-xs text-slate-900 outline-none focus:border-[#5aa8c9] focus:ring-2 focus:ring-[#5aa8c9]/30 sm:px-4 sm:py-3 sm:text-sm"
+                placeholder="Cth: PDH, Jaket, Polo..."
+              />
             </div>
-            
+
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1">Pesan / Keterangan Tambahan</label>
-              <textarea name="keterangan" rows="4" onChange={handleChange} className="w-full rounded-xl border border-white/50 bg-white/60 px-4 py-3 text-slate-800 outline-none focus:border-[#5aa8c9] focus:ring-2 focus:ring-[#5aa8c9]/30" placeholder="Detail desain, ukuran, jumlah, dll..."></textarea>
+              <label className="mb-1 block text-xs font-semibold text-slate-700 sm:text-sm">
+                Pesan / Keterangan Tambahan
+              </label>
+              <textarea
+                name="keterangan"
+                rows="4"
+                value={formData.keterangan}
+                onChange={handleChange}
+                className="w-full rounded-xl border border-white/50 bg-white/60 px-3.5 py-2.5 text-xs text-slate-900 outline-none focus:border-[#5aa8c9] focus:ring-2 focus:ring-[#5aa8c9]/30 sm:px-4 sm:py-3 sm:text-sm"
+                placeholder="Detail desain, ukuran, jumlah, dll..."
+              />
             </div>
-            
-            <button type="submit" className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#3d8fb5] px-8 py-3.5 font-bold text-white shadow-lg transition hover:bg-[#2c6a8a]">
+
+            <button
+              type="submit"
+              className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#3d8fb5] px-6 py-3 text-xs font-bold text-white shadow-lg transition hover:bg-[#2c6a8a] sm:px-8 sm:py-3.5 sm:text-sm"
+            >
               <Send className="h-4 w-4" /> Kirim via WhatsApp
             </button>
           </form>
         </div>
 
-        {/* KANAN: PETA LOKASI */}
-        <div className="rounded-3xl border border-white/60 bg-white/40 p-2 shadow-xl backdrop-blur-xl h-full flex flex-col">
-          <div className="flex-1 min-h-[400px] w-full rounded-2xl overflow-hidden">
-            <iframe 
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3959.138360279834!2d112.67810631477497!3d-7.118482994504408!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2dd80390f9a02c83%3A0xe54e3913b8f00e7a!2sRR%20Konveksi!5e0!3m2!1sen!2sid!4v1620000000000!5m2!1sen!2sid" 
+        {/* KANAN: PETA LOKASI COMPACT (SETENGAH TINGGI) */}
+        <div className="flex flex-col rounded-2xl border border-white/60 bg-white/40 p-3 shadow-xl backdrop-blur-xl sm:rounded-3xl sm:p-4">
+          <div className="relative h-[200px] w-full overflow-hidden rounded-xl bg-slate-200 sm:h-[260px] sm:rounded-2xl">
+            <iframe
+              src={CONTACTS.mapsEmbedUrl}
+              title="Lokasi Kantor RR Konveksi"
               className="h-full w-full"
-              style={{ border: 0 }} 
-              allowFullScreen="" 
-              loading="lazy" 
+              style={{ border: 0 }}
+              allowFullScreen=""
+              loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
-            ></iframe>
+            />
+            <a
+              href={CONTACTS.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-lg border border-slate-200/90 bg-white/95 px-3 py-1.5 text-xs font-semibold text-[#1a73e8] shadow-sm backdrop-blur-sm transition hover:bg-white"
+            >
+              Buka di Maps <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
+
+          <div className="mt-3 flex items-center justify-between gap-3 px-1 sm:px-2">
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Lokasi Kantor
+              </p>
+              <p className="truncate text-xs font-semibold text-slate-800 sm:text-sm">
+                {CONTACTS.alamatSingkat}
+              </p>
+            </div>
+            <a
+              href={CONTACTS.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 rounded-lg bg-[#3d8fb5] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#2c6a8a]"
+            >
+              Maps
+            </a>
           </div>
         </div>
-
       </div>
-
     </div>
   );
 }

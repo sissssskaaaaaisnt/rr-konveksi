@@ -26,8 +26,6 @@ const KATEGORI_LIST = [
   'Lainnya',
 ];
 
-const ARCHIVE_STORAGE_KEY = 'rr_konveksi_archived_produk_ids';
-
 function formatRupiah(n) {
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
@@ -99,28 +97,8 @@ function getFallbackImageCandidates(src) {
     .map((v) => `${base}${v}`);
 }
 
-function readLocalArchivedIds() {
-  if (typeof window === 'undefined') return [];
-  try {
-    const saved = JSON.parse(localStorage.getItem(ARCHIVE_STORAGE_KEY) || '[]');
-    return Array.isArray(saved) ? saved : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeLocalArchivedIds(ids) {
-  if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(ids));
-  } catch {
-    // Abaikan jika storage penuh
-  }
-}
-
 export default function ProdukCRUD({ role = 'admin' }) {
   const [products, setProducts] = useState([]);
-  const [archivedIds, setArchivedIds] = useState([]);
   const [imageOverrides, setImageOverrides] = useState({});
   const [brokenImages, setBrokenImages] = useState({});
 
@@ -145,24 +123,12 @@ export default function ProdukCRUD({ role = 'admin' }) {
     bahan: '',
     deskripsi: '',
     gambar: '',
-    archived: false,
+    isArchived: false, // 👈 Menggunakan standar database
   });
 
+  // 👇 CEK STATUS DARI DATABASE
   const isArchived = (item) => {
-    if (typeof item?.archived === 'boolean') return item.archived;
-    if (typeof item?.is_archived === 'boolean') return item.is_archived;
-    return archivedIds.includes(String(item?.id));
-  };
-
-  const syncArchivedState = (id, shouldArchive) => {
-    const strId = String(id);
-    setArchivedIds((prev) => {
-      const next = shouldArchive
-        ? Array.from(new Set([...prev, strId]))
-        : prev.filter((x) => x !== strId);
-      writeLocalArchivedIds(next);
-      return next;
-    });
+    return Boolean(item?.isArchived);
   };
 
   const fetchProducts = async () => {
@@ -189,18 +155,17 @@ export default function ProdukCRUD({ role = 'admin' }) {
   };
 
   useEffect(() => {
-    setArchivedIds(readLocalArchivedIds());
     fetchProducts();
   }, []);
 
   const aktifCount = useMemo(
     () => products.filter((p) => !isArchived(p)).length,
-    [products, archivedIds]
+    [products]
   );
 
   const arsipCount = useMemo(
     () => products.filter((p) => isArchived(p)).length,
-    [products, archivedIds]
+    [products]
   );
 
   const filteredProducts = useMemo(() => {
@@ -227,7 +192,7 @@ export default function ProdukCRUD({ role = 'admin' }) {
 
       return true;
     });
-  }, [products, archivedIds, viewTab, kategoriFilter, search]);
+  }, [products, viewTab, kategoriFilter, search]);
 
   const handleImageError = (itemId, originalSrc) => {
     const candidates = getFallbackImageCandidates(originalSrc);
@@ -252,7 +217,7 @@ export default function ProdukCRUD({ role = 'admin' }) {
       bahan: '',
       deskripsi: '',
       gambar: '',
-      archived: false,
+      isArchived: false,
     });
     setIsModalOpen(true);
   };
@@ -268,7 +233,7 @@ export default function ProdukCRUD({ role = 'admin' }) {
       bahan: item.daftarHarga?.[0]?.bahan?.nama || '',
       deskripsi: item.deskripsi || '',
       gambar: imageOverrides[item.id] || getGambarProduk(item),
-      archived: isArchived(item),
+      isArchived: isArchived(item),
     });
     setIsModalOpen(true);
   };
@@ -315,6 +280,7 @@ export default function ProdukCRUD({ role = 'admin' }) {
         harga: hargaNum,
         deskripsi: formData.deskripsi.trim(),
         gambar: formData.gambar.trim(),
+        isArchived: formData.isArchived, // 👈 Kirim status ke API
       };
 
       const url = editingProduct
@@ -333,10 +299,6 @@ export default function ProdukCRUD({ role = 'admin' }) {
         throw new Error(savedData?.error || 'Gagal menyimpan produk.');
       }
 
-      if (editingProduct) {
-        syncArchivedState(editingProduct.id, Boolean(formData.archived));
-      }
-
       await fetchProducts();
       closeModal();
     } catch (err) {
@@ -346,9 +308,31 @@ export default function ProdukCRUD({ role = 'admin' }) {
     }
   };
 
-  const handleToggleArchive = (item) => {
+  // 👇 FUNGSI ARSIP LANGSUNG KE DATABASE
+  const handleToggleArchive = async (item) => {
     const nextArchived = !isArchived(item);
-    syncArchivedState(item.id, nextArchived);
+    
+    // Optimistic update (UI langsung berubah tanpa nunggu database)
+    setProducts((prev) =>
+      prev.map((p) => (p.id === item.id ? { ...p, isArchived: nextArchived } : p))
+    );
+
+    try {
+      const res = await fetch(`/api/produk/${item.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isArchived: nextArchived }),
+      });
+
+      if (!res.ok) throw new Error('Gagal mengubah status arsip.');
+      // Data akan otomatis sinkron saat pindah tab atau fetch ulang
+    } catch (err) {
+      alert(err.message);
+      // Kembalikan ke state semula jika gagal
+      setProducts((prev) =>
+        prev.map((p) => (p.id === item.id ? { ...p, isArchived: !nextArchived } : p))
+      );
+    }
   };
 
   const handleDeletePermanent = async () => {
@@ -364,7 +348,6 @@ export default function ProdukCRUD({ role = 'admin' }) {
         throw new Error(data?.error || 'Gagal menghapus produk.');
       }
 
-      syncArchivedState(editingProduct.id, false);
       await fetchProducts();
       closeModal();
     } catch (err) {
@@ -667,9 +650,9 @@ export default function ProdukCRUD({ role = 'admin' }) {
                 <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-700">
                   <input
                     type="checkbox"
-                    checked={formData.archived}
+                    checked={formData.isArchived}
                     onChange={(e) =>
-                      setFormData({ ...formData, archived: e.target.checked })
+                      setFormData({ ...formData, isArchived: e.target.checked })
                     }
                     className="h-4 w-4 rounded border-slate-300 text-[#014871]"
                   />
