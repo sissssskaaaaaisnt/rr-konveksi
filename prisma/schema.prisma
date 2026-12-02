@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  nama      String
+  email     String   @unique
+  password  String
+  role      String   @default("customer")
+  createdAt DateTime @default(now())
+}
+
+model Produk {
+  id          String   @id @default(uuid())
+  nama        String
+  kategori    String
+  deskripsi   String   @db.Text
+  gambar      String?
+  daftarHarga Harga[]
+  createdAt   DateTime @default(now())
+}
+
+model Bahan {
+  id          String   @id @default(uuid())
+  nama        String
+  deskripsi   String?  @db.Text
+  gambar      String?  @default("")
+  isArchived  Boolean  @default(false) @map("is_archived")
+  daftarHarga Harga[]
+  createdAt   DateTime @default(now())
+}
+
+model Harga {
+  id         String  @id @default(uuid())
+  produkId   String
+  bahanId    String
+  harga      Int
+  keterangan String?
+
+  produk Produk @relation(fields: [produkId], references: [id])
+  bahan  Bahan  @relation(fields: [bahanId], references: [id])
+}
+
+model Pesanan {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  kode_order String?   @unique
+  tanggal    DateTime?
+  customer   String?
+  produk     String?
+  qty        Int?      @default(0)
+  total      Float?    @default(0)
+  status     String?
+  created_at DateTime? @default(now())
+
+  detailPesanan     DetailPesanan[]        // <-- Relasi baru
+  transaksiKeuangan TransaksiKeuangan[]
+
+  @@map("pesanan")
+}
+
+model DetailPesanan {
+  id          BigInt  @id @default(autoincrement()) @db.UnsignedBigInt
+  id_pesanan  BigInt  @db.UnsignedBigInt
+  id_wa       String?
+  dp          Float?  @default(0)
+  skema_bayar String? @default("dp")
+  bahan       String?
+  keterangan  String? @db.Text
+  gambar      String? @db.LongText
+  pesanan     Pesanan @relation(fields: [id_pesanan], references: [id], onDelete: Cascade)
+  @@map("detail_pesanan")
+}
+
+model Supplier {
+  id         Int       @id @default(autoincrement())
+  nama       String
+  alamat     String?   @db.Text
+  kontak     String?
+  created_at DateTime? @default(now())
+  updated_at DateTime? @updatedAt
+
+  @@map("supplier")
+}
+
+model TransaksiKeuangan {
+  id              Int      @id @default(autoincrement())
+  kode            String?  @unique
+  jenis           String
+  kelompok        String
+  kategori        String
+  nominal         Decimal  @db.Decimal(15, 2)
+  tanggal         DateTime @default(now())
+  penanggungJawab String   @map("penanggung_jawab")
+  keterangan      String?  @db.Text
+  bukti           String?
+
+  pesananId BigInt?  @map("pesanan_id") @db.UnsignedBigInt
+  pesanan   Pesanan? @relation(fields: [pesananId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([jenis, tanggal])
+  @@index([penanggungJawab, tanggal])
+  @@index([pesananId])
+  @@map("transaksi_keuangan")
+}
