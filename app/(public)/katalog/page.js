@@ -5,25 +5,45 @@ import { prisma } from '@/lib/prisma';
 export const dynamic = 'force-dynamic';
 
 function resolveGambarProduk(produk) {
-  const raw = String(produk?.gambar || '').trim();
-  if (raw) {
+  const candidates = [
+    produk?.gambar,
+    produk?.foto,
+    produk?.image,
+    produk?.thumbnail,
+  ];
+
+  for (const item of candidates) {
+    const raw = String(item || '').trim();
+    if (!raw) continue;
+
     if (
       raw.startsWith('http://') ||
       raw.startsWith('https://') ||
-      raw.startsWith('data:image/')
+      raw.startsWith('data:image/') ||
+      raw.startsWith('/')
     ) {
       return raw;
     }
 
-    const clean = raw.replace(/^\/+/, '').replace(/^public\//, '');
-
+    const clean = raw.replace(/^\.?\//, '').replace(/^public\//, '');
     if (clean.startsWith('images/produk/')) return `/${clean}`;
     if (clean.startsWith('produk/')) return `/images/${clean}`;
     if (clean.includes('/')) return `/${clean}`;
-
     return `/images/produk/${clean}`;
   }
-  return '/images/produk/default.jpg';
+
+  const key = `${produk?.id || ''} ${produk?.nama || ''} ${produk?.kategori || ''}`.toLowerCase();
+  if (key.includes('almamater')) return '/images/produk/almameter.jpg';
+  if (key.includes('coach')) return '/images/produk/coach-jaket.jpg';
+  if (key.includes('varsity')) return '/images/produk/jaket-varsity.JPG';
+  if (key.includes('bomber')) return '/images/produk/jaket-varsity.JPG';
+  if (key.includes('polo')) return '/images/produk/polo-shirt.JPG';
+  if (key.includes('rompi')) return '/images/produk/rompi.jpg';
+  if (key.includes('pdh')) return '/images/produk/pdh.jpg';
+  if (key.includes('jaket')) return '/images/produk/coach-jaket.jpg';
+  if (key.includes('jersey') || key.includes('kaos')) return '/images/produk/polo-shirt.JPG';
+
+  return '/images/produk/pdh.jpg';
 }
 
 function formatRupiah(price) {

@@ -22,9 +22,9 @@ model Produk {
   kategori    String
   deskripsi   String   @db.Text
   gambar      String?
-   isArchived  Boolean  @default(false) @map("is_archived")
-  daftarHarga Harga[]
+  isArchived  Boolean  @default(false) @map("is_archived")
   createdAt   DateTime @default(now())
+  daftarHarga Harga[]
 }
 
 model Bahan {
@@ -33,8 +33,8 @@ model Bahan {
   deskripsi   String?  @db.Text
   gambar      String?  @default("")
   isArchived  Boolean  @default(false) @map("is_archived")
-  daftarHarga Harga[]
   createdAt   DateTime @default(now())
+  daftarHarga Harga[]
 }
 
 model Harga {
@@ -43,23 +43,24 @@ model Harga {
   bahanId    String
   harga      Int
   keterangan String?
+  bahan      Bahan   @relation(fields: [bahanId], references: [id])
+  produk     Produk  @relation(fields: [produkId], references: [id])
 
-  produk Produk @relation(fields: [produkId], references: [id])
-  bahan  Bahan  @relation(fields: [bahanId], references: [id])
+  @@index([bahanId], map: "Harga_bahanId_fkey")
+  @@index([produkId], map: "Harga_produkId_fkey")
 }
 
 model Pesanan {
-  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
-  kode_order String?   @unique
-  tanggal    DateTime?
-  customer   String?
-  produk     String?
-  qty        Int?      @default(0)
-  total      Float?    @default(0)
-  status     String?
-  created_at DateTime? @default(now())
-
-  detailPesanan     DetailPesanan[]        // <-- Relasi baru
+  id                BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  kode_order        String?             @unique
+  tanggal           DateTime?
+  customer          String?
+  produk            String?
+  qty               Int?                @default(0)
+  total             Float?              @default(0)
+  status            String?
+  created_at        DateTime?           @default(now())
+  detailPesanan     DetailPesanan[]
   transaksiKeuangan TransaksiKeuangan[]
 
   @@map("pesanan")
@@ -75,6 +76,8 @@ model DetailPesanan {
   keterangan  String? @db.Text
   gambar      String? @db.LongText
   pesanan     Pesanan @relation(fields: [id_pesanan], references: [id], onDelete: Cascade)
+
+  @@index([id_pesanan], map: "detail_pesanan_id_pesanan_fkey")
   @@map("detail_pesanan")
 }
 
@@ -100,11 +103,9 @@ model TransaksiKeuangan {
   penanggungJawab String   @map("penanggung_jawab")
   keterangan      String?  @db.Text
   bukti           String?
-
-  pesananId BigInt?  @map("pesanan_id") @db.UnsignedBigInt
-  pesanan   Pesanan? @relation(fields: [pesananId], references: [id], onDelete: SetNull)
-
-  createdAt DateTime @default(now()) @map("created_at")
+  pesananId       BigInt?  @map("pesanan_id") @db.UnsignedBigInt
+  createdAt       DateTime @default(now()) @map("created_at")
+  pesanan         Pesanan? @relation(fields: [pesananId], references: [id])
 
   @@index([jenis, tanggal])
   @@index([penanggungJawab, tanggal])

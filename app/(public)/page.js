@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Shirt, Scissors } from 'lucide-react';
+import { Scissors } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 
 export const dynamic = 'force-dynamic';
@@ -26,24 +26,84 @@ function formatRupiah(price) {
   }).format(price);
 }
 
-// 👇 FUNGSI PENYELAMAT GAMBAR DITAMBAHKAN DI SINI
 function resolveGambarProduk(produk) {
-  const raw = String(produk?.gambar || '').trim();
-  if (raw) {
+  const candidates = [
+    produk?.gambar,
+    produk?.foto,
+    produk?.image,
+    produk?.thumbnail,
+  ];
+
+  for (const item of candidates) {
+    const raw = String(item || '').trim();
+    if (!raw) continue;
+
     if (
       raw.startsWith('http://') ||
       raw.startsWith('https://') ||
-      raw.startsWith('data:image/')
+      raw.startsWith('data:image/') ||
+      raw.startsWith('/')
     ) {
       return raw;
     }
-    const clean = raw.replace(/^\/+/, '').replace(/^public\//, '');
+
+    const clean = raw.replace(/^\.?\//, '').replace(/^public\//, '');
     if (clean.startsWith('images/produk/')) return `/${clean}`;
     if (clean.startsWith('produk/')) return `/images/${clean}`;
     if (clean.includes('/')) return `/${clean}`;
     return `/images/produk/${clean}`;
   }
-  return '/images/produk/default.jpg';
+
+  const key = `${produk?.id || ''} ${produk?.nama || ''} ${produk?.kategori || ''}`.toLowerCase();
+  if (key.includes('almamater')) return '/images/produk/almameter.jpg';
+  if (key.includes('coach')) return '/images/produk/coach-jaket.jpg';
+  if (key.includes('varsity')) return '/images/produk/jaket-varsity.JPG';
+  if (key.includes('bomber')) return '/images/produk/jaket-varsity.JPG';
+  if (key.includes('polo')) return '/images/produk/polo-shirt.JPG';
+  if (key.includes('rompi')) return '/images/produk/rompi.jpg';
+  if (key.includes('pdh')) return '/images/produk/pdh.jpg';
+  if (key.includes('jaket')) return '/images/produk/coach-jaket.jpg';
+  if (key.includes('jersey') || key.includes('kaos')) return '/images/produk/polo-shirt.JPG';
+
+  return '/images/produk/pdh.jpg';
+}
+
+function resolveGambarMaterial(material) {
+  const candidates = [
+    material?.gambar,
+    material?.foto,
+    material?.image,
+    material?.thumbnail,
+  ];
+
+  for (const item of candidates) {
+    const raw = String(item || '').trim();
+    if (!raw) continue;
+
+    if (
+      raw.startsWith('http://') ||
+      raw.startsWith('https://') ||
+      raw.startsWith('data:image/') ||
+      raw.startsWith('/')
+    ) {
+      return raw;
+    }
+
+    const clean = raw.replace(/^\.?\//, '').replace(/^public\//, '');
+    if (clean.startsWith('images/material/')) return `/${clean}`;
+    if (clean.startsWith('material/')) return `/images/${clean}`;
+    if (clean.includes('/')) return `/${clean}`;
+    return `/images/material/${clean}`;
+  }
+
+  const slug = String(material?.id || material?.nama || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+  if (slug) return `/images/material/${slug}.jpg`;
+  return null;
 }
 
 export default async function HomePage() {
@@ -135,18 +195,11 @@ export default async function HomePage() {
               return (
                 <Link href={`/katalog/${product.id}`} key={product.id} className="group block">
                   <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl border border-white/50 bg-slate-100 transition-transform duration-300 group-hover:scale-[1.02] sm:rounded-2xl">
-                    {product.gambar ? (
-                      <img
-                        src={gambarPath}
-                        alt={product.nama}
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-110"
-                      />
-                    ) : (
-                      <Shirt
-                        className="h-12 w-12 text-slate-800/20 transition duration-500 group-hover:scale-110 sm:h-20 sm:w-20"
-                        strokeWidth={1.5}
-                      />
-                    )}
+                    <img
+                      src={gambarPath}
+                      alt={product.nama}
+                      className="h-full w-full object-cover transition duration-500 group-hover:scale-110"
+                    />
                   </div>
 
                   <div className="mt-2.5 sm:mt-4">
@@ -206,12 +259,12 @@ export default async function HomePage() {
 
           <div className="grid grid-cols-2 gap-3 sm:gap-4 md:gap-6 lg:grid-cols-4">
             {bahanDariDB.map((material) => {
-              const gambarPath = `/images/material/${material.gambar}`;
+              const gambarPath = resolveGambarMaterial(material);
 
               return (
                 <Link href="/material" key={material.id} className="group block">
                   <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl border border-white/50 bg-slate-100 transition-transform duration-300 group-hover:scale-[1.02] sm:rounded-2xl">
-                    {material.gambar ? (
+                    {gambarPath ? (
                       <img
                         src={gambarPath}
                         alt={material.nama}
