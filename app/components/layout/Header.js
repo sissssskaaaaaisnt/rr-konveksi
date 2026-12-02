@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Search, CircleUserRound, X, Menu } from 'lucide-react';
 
-export default function Header() {
+function HeaderContent() {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -190,5 +190,13 @@ export default function Header() {
         </div>
       )}
     </header>
+  );
+}
+
+export default function Header() {
+  return (
+    <Suspense fallback={<header className="h-16 w-full border-b border-white/60 bg-[#f0f9ff]/80" />}>
+      <HeaderContent />
+    </Suspense>
   );
 }
