@@ -1,8 +1,6 @@
 'use client';
 
-export const dynamic = 'force-dynamic';
-
-import { useState } from 'react';
+import { useState, useEffect } from 'react'; // Tambahan useEffect
 import { MapPin, Phone, Mail, Send, ExternalLink } from 'lucide-react';
 
 const CONTACTS = {
@@ -24,6 +22,13 @@ export default function KontakPage() {
     barang: '',
     keterangan: '',
   });
+  
+  // State untuk memastikan iframe hanya render di client-side
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -182,15 +187,24 @@ export default function KontakPage() {
         {/* KANAN: PETA LOKASI COMPACT (SETENGAH TINGGI) */}
         <div className="flex flex-col rounded-2xl border border-white/60 bg-white/40 p-3 shadow-xl backdrop-blur-xl sm:rounded-3xl sm:p-4">
           <div className="relative h-[200px] w-full overflow-hidden rounded-xl bg-slate-200 sm:h-[260px] sm:rounded-2xl">
-            <iframe
-              src={CONTACTS.mapsEmbedUrl}
-              title="Lokasi Kantor RR Konveksi"
-              className="h-full w-full"
-              style={{ border: 0 }}
-              allowFullScreen=""
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-            />
+            
+            {/* IFrame hanya akan dirender jika isClient bernilai true */}
+            {isClient ? (
+              <iframe
+                src={CONTACTS.mapsEmbedUrl}
+                title="Lokasi Kantor RR Konveksi"
+                className="h-full w-full"
+                style={{ border: 0 }}
+                allowFullScreen=""
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center text-xs text-slate-400">
+                Memuat peta...
+              </div>
+            )}
+
             <a
               href={CONTACTS.mapsUrl}
               target="_blank"
