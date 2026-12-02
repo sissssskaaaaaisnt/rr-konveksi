@@ -1,5 +1,11 @@
-import PublicLayout from '@/app/components/layout/PublicLayout';
+import { Suspense } from 'react';
 
-export default function Layout({ children }) {
-  return <PublicLayout>{children}</PublicLayout>;
+export const dynamic = 'force-dynamic'; // INI KUNCI UTAMANYA
+
+export default function PublicLayout({ children }) {
+  return (
+    <Suspense fallback={<div className="flex h-screen items-center justify-center">Memuat...</div>}>
+      {children}
+    </Suspense>
+  );
 }
