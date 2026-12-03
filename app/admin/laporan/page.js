@@ -251,7 +251,7 @@ export default function AdminLaporanPage() {
       <div className="no-print flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h2 className="flex items-center gap-2 text-xl font-extrabold text-slate-900">
-            <FileText className="h-5 w-5 text-[#014871]" /> Laporan Pengeluaran Bahan Produksi
+            < className="h-5 w-5 text-[#014871]" /> Laporan Pengeluaran Bahan Produksi
           </h2>
           <p className="mt-1 text-xs text-slate-600">
             Rekapitulasi pengeluaran bahan produksi yang dicatat Admin ({periodeLabel}).
