@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo } from 'react';
 import {
   Plus, Search, Edit2, Trash2, X, AlertTriangle,
   ChevronDown, AlertCircle, Save, Boxes, ArrowDownToLine,
-  ArrowUpFromLine, Filter, Users,
+  ArrowUpFromLine, Filter, Users, Package, RefreshCw
 } from 'lucide-react';
 import SupplierUI from './SupplierUI';
 
@@ -22,10 +22,10 @@ function formatRupiah(n) {
 function getStatus(stok = 0, stokMin = 0) {
   const s = Number(stok) || 0;
   const min = Number(stokMin) || 0;
-  if (s === 0) return { label: 'Habis', tone: 'red' };
-  if (min > 0 && s < min * 0.5) return { label: 'Kritis', tone: 'red' };
-  if (min > 0 && s < min) return { label: 'Menipis', tone: 'orange' };
-  return { label: 'Aman', tone: 'emerald' };
+  if (s === 0) return { label: 'Habis', tone: 'red', color: 'bg-rose-100 text-rose-700' };
+  if (min > 0 && s < min * 0.5) return { label: 'Kritis', tone: 'red', color: 'bg-rose-100 text-rose-700' };
+  if (min > 0 && s < min) return { label: 'Menipis', tone: 'orange', color: 'bg-amber-100 text-amber-700' };
+  return { label: 'Aman', tone: 'emerald', color: 'bg-emerald-100 text-emerald-700' };
 }
 
 function extractSupplierName(item) {
@@ -259,228 +259,200 @@ export default function StokBahanUI() {
   };
 
   const inputClass =
-    'w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none focus:border-[#3d8fb5]';
+    'w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#014871] focus:bg-white transition';
 
-  if (isLoading) return <div className="p-10 text-center text-sm text-slate-500">Memuat data stok...</div>;
+  if (isLoading) return <div className="p-8 text-center text-xs font-medium text-slate-500">Memuat data stok...</div>;
 
   return (
-    <div className="w-full space-y-5">
-      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+    <div className="w-full space-y-4">
+      
+      {/* HEADER & TABS */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900">Inventori Bahan</h2>
-          <p className="mt-1 text-xs text-slate-500">Kelola persediaan bahan, supplier, &amp; stok masuk/keluar.</p>
+          <h2 className="text-lg font-bold text-slate-900">Inventori Bahan</h2>
+          <p className="text-[11px] text-slate-500 mt-0.5">Kelola persediaan bahan & supplier</p>
+        </div>
+        
+        <div className="flex bg-slate-100 p-1 rounded-lg w-full sm:w-auto">
+          <button
+            onClick={() => setActiveTab('bahan')}
+            className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${
+              activeTab === 'bahan' ? 'bg-white text-[#014871] shadow-sm' : 'text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            <Boxes className="h-3.5 w-3.5" /> Bahan
+          </button>
+          <button
+            onClick={() => setActiveTab('supplier')}
+            className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${
+              activeTab === 'supplier' ? 'bg-white text-[#014871] shadow-sm' : 'text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            <Users className="h-3.5 w-3.5" /> Supplier
+          </button>
         </div>
       </div>
 
-      {/* RINGKASAN 4 KOTAK */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <button
-          type="button"
-          onClick={() => { setActiveTab('bahan'); setFilterStatus('all'); }}
-          className="flex items-baseline justify-between gap-2 rounded-xl border border-slate-200/90 bg-white px-4 py-3 text-left hover:border-[#3d8fb5]"
-        >
-          <span className="text-xs font-semibold text-slate-600">Total Bahan</span>
-          <span className="text-base font-extrabold text-slate-900">{totalItems}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => { setActiveTab('bahan'); setFilterStatus('Aman'); }}
-          className="flex items-baseline justify-between gap-2 rounded-xl border border-slate-200/90 bg-white px-4 py-3 text-left hover:border-emerald-300"
-        >
-          <span className="text-xs font-semibold text-slate-600">Stok Aman</span>
-          <span className="text-base font-extrabold text-emerald-700">{itemsAman}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => { setActiveTab('bahan'); setFilterStatus('Menipis'); }}
-          className="flex items-baseline justify-between gap-2 rounded-xl border border-slate-200/90 bg-white px-4 py-3 text-left hover:border-amber-300"
-        >
-          <span className="text-xs font-semibold text-slate-600">Perlu Restock</span>
-          <span className="text-base font-extrabold text-amber-700">{perluRestock}</span>
-        </button>
-        <div className="flex items-baseline justify-between gap-2 rounded-xl border border-slate-200/90 bg-white px-4 py-3 text-left">
-          <span className="text-xs font-semibold text-slate-600">Nilai Stok</span>
-          <span className="truncate text-sm font-extrabold text-[#014871]">{formatRupiah(totalNilaiStok)}</span>
-        </div>
-      </div>
-
-      {perluRestock > 0 && (
-        <div className="flex items-start gap-3 rounded-xl border border-amber-200/80 bg-amber-50/70 px-4 py-3">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-          <p className="text-xs text-amber-900">
-            <strong>Perlu Restock Segera:</strong> Ada <strong>{perluRestock} bahan</strong> menipis/habis.
-          </p>
+      {/* RINGKASAN 4 KOTAK (Sejajar & Compact) */}
+      {activeTab === 'bahan' && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3">
+          <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Total Bahan</p>
+            <h3 className="mt-1 text-lg font-extrabold text-slate-900">{totalItems}</h3>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Stok Aman</p>
+            <h3 className="mt-1 text-lg font-extrabold text-emerald-600">{itemsAman}</h3>
+          </div>
+          <button onClick={() => { setFilterStatus('Menipis'); setActiveTab('bahan'); }} className="text-left rounded-xl border border-slate-200 bg-white p-3 shadow-sm hover:border-amber-300 transition">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Perlu Restock</p>
+            <h3 className="mt-1 text-lg font-extrabold text-amber-600">{perluRestock}</h3>
+          </button>
+          <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Nilai Stok</p>
+            <h3 className="mt-1 text-sm font-extrabold text-[#014871] truncate">{formatRupiah(totalNilaiStok)}</h3>
+          </div>
         </div>
       )}
 
-      {/* TAB */}
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => setActiveTab('bahan')}
-          className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold ${
-            activeTab === 'bahan' ? 'border-[#014871]/20 bg-[#014871]/10 text-[#014871]' : 'border-slate-200 bg-white text-slate-600'
-          }`}
-        >
-          <Boxes className="h-3.5 w-3.5 text-[#3d8fb5]" /> Daftar Bahan
-          <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#014871]">{stok.length}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('supplier')}
-          className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold ${
-            activeTab === 'supplier' ? 'border-[#014871]/20 bg-[#014871]/10 text-[#014871]' : 'border-slate-200 bg-white text-slate-600'
-          }`}
-        >
-          <Users className="h-3.5 w-3.5 text-[#3d8fb5]" /> Daftar Supplier
-          <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#014871]">{suppliers.length}</span>
-        </button>
-      </div>
+      {perluRestock > 0 && activeTab === 'bahan' && (
+        <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+          <p><strong>{perluRestock} bahan</strong> menipis atau habis. Segera lakukan restock.</p>
+        </div>
+      )}
 
+      {/* KONTEN TAB BAHAN */}
       {activeTab === 'bahan' && (
         <>
-          <div className="rounded-xl border border-slate-200/90 bg-white p-3.5 shadow-2xs">
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex flex-wrap items-center gap-2">
-                <Filter className="h-4 w-4 text-[#3d8fb5]" />
-                <div className="relative">
-                  <select
-                    value={filterKategori}
-                    onChange={(e) => setFilterKategori(e.target.value)}
-                    className="appearance-none rounded-lg border border-slate-200 bg-white py-1.5 pl-3 pr-8 text-xs font-semibold text-slate-700 outline-none"
-                  >
-                    <option value="all">Semua Kategori</option>
-                    {KATEGORI_BAHAN.map((k) => <option key={k} value={k}>{k}</option>)}
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                </div>
-                <div className="relative">
-                  <select
-                    value={filterStatus}
-                    onChange={(e) => setFilterStatus(e.target.value)}
-                    className="appearance-none rounded-lg border border-slate-200 bg-white py-1.5 pl-3 pr-8 text-xs font-semibold text-slate-700 outline-none"
-                  >
-                    <option value="all">Semua Status</option>
-                    <option value="Aman">Aman</option>
-                    <option value="Menipis">Menipis</option>
-                    <option value="Kritis">Kritis</option>
-                    <option value="Habis">Habis</option>
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                </div>
+          {/* FILTER & ACTION BAR */}
+          <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-3 items-center justify-between">
+            <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
+              <Filter className="h-4 w-4 text-slate-400 shrink-0" />
+              <select
+                value={filterKategori}
+                onChange={(e) => setFilterKategori(e.target.value)}
+                className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#014871]"
+              >
+                <option value="all">Semua Kategori</option>
+                {KATEGORI_BAHAN.map((k) => <option key={k} value={k}>{k}</option>)}
+              </select>
+              <select
+                value={filterStatus}
+                onChange={(e) => setFilterStatus(e.target.value)}
+                className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#014871]"
+              >
+                <option value="all">Semua Status</option>
+                <option value="Aman">Aman</option>
+                <option value="Menipis">Menipis</option>
+                <option value="Kritis">Kritis</option>
+                <option value="Habis">Habis</option>
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <div className="relative w-full sm:w-56">
+                <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Cari bahan/supplier..."
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-2 text-xs text-slate-700 outline-none focus:border-[#014871]"
+                />
               </div>
-              
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <div className="relative w-full sm:w-64">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="search"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Cari bahan atau supplier..."
-                    className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-900 outline-none placeholder:text-slate-400"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={openAddModal}
-                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#014871] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#2c6a8a]"
-                >
-                  <Plus className="h-3.5 w-3.5" /> Tambah Bahan
-                </button>
-              </div>
+              <button
+                onClick={openAddModal}
+                className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#014871] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#2c6a8a] transition"
+              >
+                <Plus className="h-3.5 w-3.5" /> Tambah
+              </button>
             </div>
           </div>
 
-          {filtered.length > 0 ? (
-            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {filtered.map((item) => {
-                const currentStok = Number(item.stok) || 0;
-                const minStok = Number(item.stok_min) || 0;
-                const st = getStatus(currentStok, minStok);
-                const supplierLabel = extractSupplierName(item);
-                const percent = minStok > 0 ? Math.min(100, (currentStok / (minStok * 3)) * 100) : 0;
-                const badgeTone =
-                  st.tone === 'emerald'
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
-                    : st.tone === 'orange'
-                    ? 'bg-amber-50 text-amber-700 border-amber-200/80'
-                    : 'bg-rose-50 text-rose-700 border-rose-200/80';
-
-                return (
-                  <div key={item.id} className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs">
-                    <div>
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-bold text-slate-900">{item.nama}</p>
-                          <p className="text-[11px] text-slate-400">{item.kategori || '-'}</p>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${badgeTone}`}>
+          {/* TABEL BAHAN (Menggantikan Card agar tidak makan tempat) */}
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs text-slate-700">
+                <thead className="border-b border-slate-200 bg-slate-50 uppercase text-[10px] text-slate-500">
+                  <tr>
+                    <th className="px-4 py-3 font-bold">Nama Bahan</th>
+                    <th className="px-4 py-3 font-bold">Status</th>
+                    <th className="px-4 py-3 font-bold text-right">Stok</th>
+                    <th className="px-4 py-3 font-bold text-right">Harga</th>
+                    <th className="px-4 py-3 font-bold">Supplier</th>
+                    <th className="px-4 py-3 font-bold text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filtered.map((item) => {
+                    const currentStok = Number(item.stok) || 0;
+                    const st = getStatus(currentStok, item.stok_min);
+                    const supplierLabel = extractSupplierName(item);
+                    
+                    return (
+                      <tr key={item.id} className="hover:bg-slate-50/60 transition">
+                        <td className="px-4 py-3">
+                          <p className="font-bold text-slate-900">{item.nama}</p>
+                          <p className="text-[10px] text-slate-500 mt-0.5">{item.kategori}</p>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${st.color}`}>
                             {st.label}
                           </span>
-                          <button type="button" onClick={() => openEditModal(item)} className="rounded-md p-1 text-slate-400 hover:bg-slate-100">
-                            <Edit2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="mt-3">
-                        <div className="flex items-baseline justify-between gap-2">
-                          <p className="text-base font-extrabold text-slate-900">
-                            {currentStok} <span className="text-xs font-medium text-slate-500">{item.satuan}</span>
-                          </p>
-                          <span className="text-[11px] text-slate-400">Min: {minStok}</span>
-                        </div>
-                        <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-slate-100">
-                          <div className="h-full rounded-full bg-[#3d8fb5]" style={{ width: `${percent}%` }} />
-                        </div>
-                      </div>
-
-                      <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs">
-                        <span className="font-bold text-[#014871]">{formatRupiah(item.harga || 0)}</span>
-                        <span className="truncate text-[11px] text-slate-500">
-                          {supplierLabel && supplierLabel !== '-' ? supplierLabel : 'Tanpa supplier'}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="mt-3 flex items-center gap-1.5 border-t border-slate-100 pt-2.5">
-                      <button
-                        type="button"
-                        onClick={() => { setUpdateTarget(item); setUpdateType('masuk'); setJumlahUpdate(''); setUpdateError(''); setIsUpdateModalOpen(true); }}
-                        className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-200 py-1.5 text-[11px] font-semibold text-[#014871] hover:bg-slate-50"
-                      >
-                        <ArrowDownToLine className="h-3 w-3 text-[#3d8fb5]" /> Masuk
-                      </button>
-                      <button
-                        type="button"
-                        disabled={currentStok === 0}
-                        onClick={() => { setUpdateTarget(item); setUpdateType('keluar'); setJumlahUpdate(''); setUpdateError(''); setIsUpdateModalOpen(true); }}
-                        className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-200 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-                      >
-                        <ArrowUpFromLine className="h-3 w-3 text-slate-500" /> Keluar
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeleteTarget(item)}
-                        className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-rose-600 hover:bg-rose-50/70"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <p className="font-bold text-slate-900">{currentStok} <span className="text-[10px] font-normal text-slate-500">{item.satuan}</span></p>
+                          <p className="text-[10px] text-slate-400">Min: {item.stok_min}</p>
+                        </td>
+                        <td className="px-4 py-3 text-right font-semibold text-[#014871]">
+                          {formatRupiah(item.harga || 0)}
+                        </td>
+                        <td className="px-4 py-3 text-slate-600 truncate max-w-[120px]">
+                          {supplierLabel && supplierLabel !== '-' ? supplierLabel : '-'}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center justify-center gap-1">
+                            <button
+                              onClick={() => { setUpdateTarget(item); setUpdateType('masuk'); setJumlahUpdate(''); setUpdateError(''); setIsUpdateModalOpen(true); }}
+                              className="p-1.5 rounded-md text-emerald-600 hover:bg-emerald-50 border border-transparent hover:border-emerald-200 transition"
+                              title="Stok Masuk"
+                            >
+                              <ArrowDownToLine className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              disabled={currentStok === 0}
+                              onClick={() => { setUpdateTarget(item); setUpdateType('keluar'); setJumlahUpdate(''); setUpdateError(''); setIsUpdateModalOpen(true); }}
+                              className="p-1.5 rounded-md text-amber-600 hover:bg-amber-50 border border-transparent hover:border-amber-200 transition disabled:opacity-40"
+                              title="Stok Keluar"
+                            >
+                              <ArrowUpFromLine className="h-3.5 w-3.5" />
+                            </button>
+                            <button onClick={() => openEditModal(item)} className="p-1.5 rounded-md text-slate-500 hover:bg-slate-100 transition" title="Edit">
+                              <Edit2 className="h-3.5 w-3.5" />
+                            </button>
+                            <button onClick={() => setDeleteTarget(item)} className="p-1.5 rounded-md text-rose-500 hover:bg-rose-50 transition" title="Hapus">
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
-          ) : (
-            <div className="rounded-xl border border-slate-200/90 bg-white p-12 text-center">
-              <p className="text-xs font-bold text-slate-600">Bahan tidak ditemukan.</p>
-            </div>
-          )}
+            {filtered.length === 0 && (
+              <div className="p-8 text-center">
+                <Package className="mx-auto h-8 w-8 text-slate-300 mb-2" />
+                <p className="text-xs font-medium text-slate-500">Tidak ada bahan yang cocok dengan pencarian.</p>
+              </div>
+            )}
+          </div>
         </>
       )}
 
+      {/* KONTEN TAB SUPPLIER */}
       {activeTab === 'supplier' && (
         <SupplierUI
           suppliers={suppliers}
@@ -493,74 +465,78 @@ export default function StokBahanUI() {
       {/* MODAL TAMBAH / EDIT BAHAN */}
       {isModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div onClick={() => setIsModalOpen(false)} className="absolute inset-0 bg-slate-900/35 backdrop-blur-xs" />
-          <div className="relative z-10 w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-              <p className="text-sm font-bold text-slate-900">{editingItem ? 'Edit Bahan' : 'Tambah Bahan'}</p>
-              <button type="button" onClick={() => setIsModalOpen(false)} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100">
+          <div onClick={() => setIsModalOpen(false)} className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" />
+          <div className="relative z-10 w-full max-w-md rounded-xl border border-slate-200 bg-white shadow-xl max-h-[90vh] flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+              <p className="text-sm font-bold text-slate-900">{editingItem ? 'Edit Bahan' : 'Tambah Bahan Baru'}</p>
+              <button type="button" onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-700">
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-600">Nama Bahan</label>
-                <input type="text" value={formData.nama} onChange={(e) => setFormData({ ...formData, nama: e.target.value })} className={inputClass} autoFocus />
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
+            
+            <div className="p-4 overflow-y-auto">
+              <form id="formBahan" onSubmit={handleSubmit} className="space-y-3">
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-600">Kategori</label>
-                  <select value={formData.kategori} onChange={(e) => setFormData({ ...formData, kategori: e.target.value })} className={`${inputClass} appearance-none`}>
-                    {KATEGORI_BAHAN.map((k) => <option key={k} value={k}>{k}</option>)}
-                  </select>
+                  <label className="mb-1 block text-[11px] font-semibold text-slate-600">Nama Bahan</label>
+                  <input type="text" value={formData.nama} onChange={(e) => setFormData({ ...formData, nama: e.target.value })} className={inputClass} autoFocus placeholder="Contoh: Kain Katun" />
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-600">Kategori</label>
+                    <select value={formData.kategori} onChange={(e) => setFormData({ ...formData, kategori: e.target.value })} className={`${inputClass} appearance-none`}>
+                      {KATEGORI_BAHAN.map((k) => <option key={k} value={k}>{k}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-600">Satuan</label>
+                    <select value={formData.satuan} onChange={(e) => setFormData({ ...formData, satuan: e.target.value })} className={`${inputClass} appearance-none`}>
+                      {SATUAN.map((s) => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                  </div>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-600">Stok Awal</label>
+                    <input type="number" min="0" value={formData.stok} onChange={(e) => setFormData({ ...formData, stok: e.target.value })} className={inputClass} placeholder="0" />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-600">Stok Minimum</label>
+                    <input type="number" min="0" value={formData.stok_min} onChange={(e) => setFormData({ ...formData, stok_min: e.target.value })} className={inputClass} placeholder="0" />
+                  </div>
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-600">Satuan</label>
-                  <select value={formData.satuan} onChange={(e) => setFormData({ ...formData, satuan: e.target.value })} className={`${inputClass} appearance-none`}>
-                    {SATUAN.map((s) => <option key={s} value={s}>{s}</option>)}
-                  </select>
-                </div>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-600">Stok Saat Ini</label>
-                  <input type="number" min="0" value={formData.stok} onChange={(e) => setFormData({ ...formData, stok: e.target.value })} className={inputClass} />
+                  <label className="mb-1 block text-[11px] font-semibold text-slate-600">Harga Satuan (Rp)</label>
+                  <input type="number" min="0" value={formData.harga_satuan} onChange={(e) => setFormData({ ...formData, harga_satuan: e.target.value })} className={inputClass} placeholder="0" />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-600">Stok Minimum</label>
-                  <input type="number" min="0" value={formData.stok_min} onChange={(e) => setFormData({ ...formData, stok_min: e.target.value })} className={inputClass} />
+                  <label className="mb-1 block text-[11px] font-semibold text-slate-600">Supplier</label>
+                  <input
+                    type="text"
+                    list="supplier-list"
+                    value={formData.supplier}
+                    onChange={(e) => setFormData({ ...formData, supplier: e.target.value })}
+                    placeholder="Ketik atau pilih supplier..."
+                    className={inputClass}
+                  />
+                  <datalist id="supplier-list">
+                    {suppliers.map((s) => <option key={s.id} value={s.nama} />)}
+                  </datalist>
                 </div>
-              </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-600">Harga Satuan (Rp)</label>
-                <input type="number" min="0" value={formData.harga_satuan} onChange={(e) => setFormData({ ...formData, harga_satuan: e.target.value })} className={inputClass} />
-              </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-600">Supplier</label>
-                <input
-                  type="text"
-                  list="supplier-list"
-                  value={formData.supplier}
-                  onChange={(e) => setFormData({ ...formData, supplier: e.target.value })}
-                  placeholder="Ketik atau pilih supplier..."
-                  className={inputClass}
-                />
-                <datalist id="supplier-list">
-                  {suppliers.map((s) => <option key={s.id} value={s.nama} />)}
-                </datalist>
-              </div>
-              {formError && (
-                <div className="flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-600">
-                  <AlertCircle className="h-4 w-4 shrink-0" />
-                  <span>{formError}</span>
-                </div>
-              )}
-              <div className="flex gap-3 pt-2">
-                <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 rounded-xl border border-slate-200 py-2.5 text-sm font-semibold text-slate-600">Batal</button>
-                <button type="submit" className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#014871] py-2.5 text-sm font-semibold text-white hover:bg-[#2c6a8a]">
-                  <Save className="h-4 w-4" /> Simpan
-                </button>
-              </div>
-            </form>
+                {formError && (
+                  <div className="flex items-center gap-2 rounded-lg bg-rose-50 p-2 text-[11px] text-rose-600">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    <span>{formError}</span>
+                  </div>
+                )}
+              </form>
+            </div>
+
+            <div className="p-4 border-t border-slate-100 flex gap-2">
+              <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 rounded-lg border border-slate-200 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Batal</button>
+              <button type="submit" form="formBahan" className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-[#014871] py-2 text-xs font-bold text-white hover:bg-[#2c6a8a]">
+                <Save className="h-3.5 w-3.5" /> Simpan
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -568,33 +544,35 @@ export default function StokBahanUI() {
       {/* MODAL UPDATE STOK */}
       {isUpdateModalOpen && updateTarget && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div onClick={() => setIsUpdateModalOpen(false)} className="absolute inset-0 bg-slate-900/35 backdrop-blur-xs" />
-          <div className="relative z-10 w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-              <p className="text-sm font-bold text-slate-900">{updateType === 'masuk' ? 'Stok Masuk' : 'Stok Keluar'}</p>
-              <button type="button" onClick={() => setIsUpdateModalOpen(false)} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100">
+          <div onClick={() => setIsUpdateModalOpen(false)} className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" />
+          <div className="relative z-10 w-full max-w-sm rounded-xl border border-slate-200 bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+              <p className="text-sm font-bold text-slate-900">
+                {updateType === 'masuk' ? 'Catat Stok Masuk' : 'Catat Stok Keluar'}
+              </p>
+              <button type="button" onClick={() => setIsUpdateModalOpen(false)} className="text-slate-400 hover:text-slate-700">
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <form onSubmit={handleUpdateStok} className="p-6 space-y-4">
-              <div className="rounded-xl bg-slate-50 p-3 text-xs">
+            <form onSubmit={handleUpdateStok} className="p-4 space-y-3">
+              <div className="rounded-lg bg-slate-50 p-3 text-xs border border-slate-100">
                 <p className="font-bold text-slate-900">{updateTarget.nama}</p>
                 <p className="mt-1 text-slate-500">Stok saat ini: <strong className="text-[#014871]">{updateTarget.stok} {updateTarget.satuan}</strong></p>
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-600">Jumlah ({updateTarget.satuan})</label>
-                <input type="number" min="1" value={jumlahUpdate} onChange={(e) => setJumlahUpdate(e.target.value)} className={inputClass} autoFocus />
+                <label className="mb-1 block text-[11px] font-semibold text-slate-600">Jumlah ({updateTarget.satuan})</label>
+                <input type="number" min="1" value={jumlahUpdate} onChange={(e) => setJumlahUpdate(e.target.value)} className={inputClass} autoFocus placeholder="0" />
               </div>
               {updateError && (
-                <div className="flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-600">
-                  <AlertCircle className="h-4 w-4 shrink-0" />
+                <div className="flex items-center gap-2 rounded-lg bg-rose-50 p-2 text-[11px] text-rose-600">
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                   <span>{updateError}</span>
                 </div>
               )}
-              <div className="flex gap-3 pt-2">
-                <button type="button" onClick={() => setIsUpdateModalOpen(false)} className="flex-1 rounded-xl border border-slate-200 py-2.5 text-sm font-semibold text-slate-600">Batal</button>
-                <button type="submit" className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#014871] py-2.5 text-sm font-semibold text-white hover:bg-[#2c6a8a]">
-                  <Save className="h-4 w-4" /> Simpan Stok
+              <div className="flex gap-2 pt-1">
+                <button type="button" onClick={() => setIsUpdateModalOpen(false)} className="flex-1 rounded-lg border border-slate-200 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Batal</button>
+                <button type="submit" className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-[#014871] py-2 text-xs font-bold text-white hover:bg-[#2c6a8a]">
+                  <Save className="h-3.5 w-3.5" /> Update
                 </button>
               </div>
             </form>
@@ -605,13 +583,16 @@ export default function StokBahanUI() {
       {/* MODAL HAPUS */}
       {deleteTarget && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div onClick={() => setDeleteTarget(null)} className="absolute inset-0 bg-slate-900/35 backdrop-blur-xs" />
-          <div className="relative z-10 w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-xl">
-            <h3 className="text-base font-bold text-slate-900">Hapus Bahan?</h3>
-            <p className="mt-1.5 text-xs text-slate-500">Yakin hapus <strong>{deleteTarget.nama}</strong>?</p>
-            <div className="mt-6 flex gap-3">
-              <button type="button" onClick={() => setDeleteTarget(null)} className="flex-1 rounded-xl border border-slate-200 py-2 text-xs font-semibold text-slate-600">Batal</button>
-              <button type="button" onClick={handleDelete} className="flex-1 rounded-xl bg-rose-600 py-2 text-xs font-semibold text-white hover:bg-rose-700">Hapus</button>
+          <div onClick={() => setDeleteTarget(null)} className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" />
+          <div className="relative z-10 w-full max-w-xs rounded-xl border border-slate-200 bg-white p-5 text-center shadow-xl">
+            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-rose-100 mb-3">
+              <Trash2 className="h-5 w-5 text-rose-600" />
+            </div>
+            <h3 className="text-sm font-bold text-slate-900">Hapus Bahan?</h3>
+            <p className="mt-1 text-[11px] text-slate-500">Yakin ingin menghapus <strong>{deleteTarget.nama}</strong> dari daftar?</p>
+            <div className="mt-5 flex gap-2">
+              <button type="button" onClick={() => setDeleteTarget(null)} className="flex-1 rounded-lg border border-slate-200 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Batal</button>
+              <button type="button" onClick={handleDelete} className="flex-1 rounded-lg bg-rose-600 py-2 text-xs font-semibold text-white hover:bg-rose-700">Ya, Hapus</button>
             </div>
           </div>
         </div>

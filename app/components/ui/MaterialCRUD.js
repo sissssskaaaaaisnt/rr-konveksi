@@ -2,16 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Plus,
-  Search,
-  Edit2,
-  Archive,
-  ArchiveRestore,
-  X,
-  Save,
-  Package,
-  AlertCircle,
-  Image as ImageIcon,
+  Plus, Search, Edit2, Archive, ArchiveRestore,
+  X, Save, Package, AlertCircle, Image as ImageIcon,
 } from 'lucide-react';
 
 const MATERIAL_IMAGE_MAP = {
@@ -334,86 +326,85 @@ export default function MaterialCRUD({ role = 'admin' }) {
   };
 
   return (
-    <div className="w-full space-y-5">
-      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+    <div className="w-full space-y-4">
+      
+      {/* HEADER & TAB (Disatukan) */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
         <div>
-          <h1 className="text-xl font-extrabold text-slate-900">
-            Katalog Material ({isOwner ? 'Owner' : 'Admin'})
+          <h1 className="text-lg font-bold text-slate-900">
+            Katalog Material
           </h1>
-          <p className="text-xs text-slate-500">
-            Kelola daftar bahan/material, arsip, maupun edit detail katalog.
+          <p className="text-[11px] text-slate-500 mt-0.5">
+            Kelola daftar bahan/material untuk produksi
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleTambah}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#014871] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#2c6a8a]"
-        >
-          <Plus className="h-4 w-4" /> Tambah Material
-        </button>
+        <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
+          <div className="flex bg-slate-100 p-1 rounded-lg w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={() => setViewTab('aktif')}
+              className={`flex-1 sm:flex-none px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${
+                viewTab === 'aktif' ? 'bg-white text-[#014871] shadow-sm' : 'text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              Aktif ({aktifCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewTab('arsip')}
+              className={`flex-1 sm:flex-none px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${
+                viewTab === 'arsip' ? 'bg-white text-[#014871] shadow-sm' : 'text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              Arsip ({arsipCount})
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setViewTab('aktif')}
-            className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
-              viewTab === 'aktif'
-                ? 'bg-[#014871] text-white'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
-            }`}
-          >
-            Aktif ({aktifCount})
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewTab('arsip')}
-            className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
-              viewTab === 'arsip'
-                ? 'bg-[#014871] text-white'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
-            }`}
-          >
-            Arsip ({arsipCount})
-          </button>
-        </div>
-
+      {/* FILTER & ACTION BAR */}
+      <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-3 items-center justify-between">
         <div className="relative w-full sm:w-64">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari material..."
-            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs text-slate-900 outline-none focus:border-[#014871]"
+            className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-2 text-xs text-slate-700 outline-none focus:border-[#014871]"
           />
         </div>
+        <button
+          type="button"
+          onClick={handleTambah}
+          className="shrink-0 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#014871] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#2c6a8a] transition"
+        >
+          <Plus className="h-3.5 w-3.5" /> Tambah Material
+        </button>
       </div>
 
       {errorMsg && (
-        <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700">
+        <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
 
+      {/* KATALOG GRID */}
       {loading ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-xs font-semibold text-slate-500">
+        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-xs font-medium text-slate-500">
           Memuat data material...
         </div>
       ) : filteredMaterials.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
-          <Package className="mx-auto h-9 w-9 text-[#3d8fb5]" />
-          <p className="mt-3 text-sm font-bold text-slate-800">
-            {viewTab === 'arsip'
-              ? 'Belum ada material di arsip.'
-              : 'Belum ada material yang ditambahkan.'}
+        <div className="rounded-xl border border-slate-200 bg-white p-12 text-center">
+          <Package className="mx-auto h-8 w-8 text-slate-300 mb-2" />
+          <p className="text-xs font-medium text-slate-500">
+            {viewTab === 'arsip' ? 'Belum ada material di arsip.' : 'Belum ada material yang ditambahkan.'}
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {filteredMaterials.map((item) => {
             const archived = isArchived(item);
             const harga = getHargaBahan(item);
@@ -425,7 +416,7 @@ export default function MaterialCRUD({ role = 'admin' }) {
             return (
               <div
                 key={item.id}
-                className="group flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs transition hover:border-[#3d8fb5] hover:shadow-md"
+                className="group flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:border-[#3d8fb5] hover:shadow-md"
               >
                 <div>
                   <div className="relative aspect-square w-full overflow-hidden bg-slate-100">
@@ -434,7 +425,7 @@ export default function MaterialCRUD({ role = 'admin' }) {
                         src={activeSrc}
                         alt={item.nama}
                         onError={() => handleImageError(item.id)}
-                        className="h-full w-full object-cover transition duration-300 group-hover:scale-103"
+                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                       />
                     ) : (
                       <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-slate-400">
@@ -443,39 +434,30 @@ export default function MaterialCRUD({ role = 'admin' }) {
                       </div>
                     )}
 
-                    <span className="absolute left-2 top-2 rounded-md bg-white/95 px-2 py-0.5 text-[10px] font-bold text-[#014871] shadow-2xs">
-                      Bahan
-                    </span>
-
                     {archived && (
-                      <span className="absolute right-2 top-2 rounded-md bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                      <span className="absolute right-1.5 top-1.5 rounded bg-amber-500 px-1.5 py-0.5 text-[9px] font-bold text-white shadow-sm">
                         Arsip
                       </span>
                     )}
                   </div>
 
-                  <div className="p-3">
+                  <div className="p-2.5">
                     <h3 className="line-clamp-2 text-xs font-bold leading-snug text-slate-900">
                       {item.nama}
                     </h3>
-                    {item.deskripsi && (
-                      <p className="mt-1 line-clamp-1 text-[11px] text-slate-500">
-                        {item.deskripsi}
-                      </p>
-                    )}
                     {harga > 0 && (
-                      <p className="mt-2 text-sm font-extrabold text-[#014871]">
+                      <p className="mt-1 text-[11px] font-extrabold text-[#014871]">
                         {formatRupiah(harga)}
                       </p>
                     )}
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-1.5 border-t border-slate-100 bg-slate-50/70 p-2">
+                <div className="grid grid-cols-2 gap-1 border-t border-slate-100 bg-slate-50/50 p-1.5">
                   <button
                     type="button"
                     onClick={() => handleEdit(item)}
-                    className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white py-1.5 text-[11px] font-bold text-[#014871] transition hover:bg-slate-100"
+                    className="inline-flex items-center justify-center gap-1 rounded-md border border-slate-200 bg-white py-1 text-[10px] font-bold text-[#014871] transition hover:bg-slate-100"
                   >
                     <Edit2 className="h-3 w-3" /> Edit
                   </button>
@@ -484,16 +466,12 @@ export default function MaterialCRUD({ role = 'admin' }) {
                     type="button"
                     disabled={isRowBusy}
                     onClick={() => handleToggleArchive(item)}
-                    className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white py-1.5 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
+                    className="inline-flex items-center justify-center gap-1 rounded-md border border-slate-200 bg-white py-1 text-[10px] font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
                   >
                     {archived ? (
-                      <>
-                        <ArchiveRestore className="h-3 w-3 text-[#3d8fb5]" /> Pulihkan
-                      </>
+                      <><ArchiveRestore className="h-3 w-3 text-[#3d8fb5]" /> Pulih</>
                     ) : (
-                      <>
-                        <Archive className="h-3 w-3 text-amber-600" /> Arsip
-                      </>
+                      <><Archive className="h-3 w-3 text-amber-600" /> Arsip</>
                     )}
                   </button>
                 </div>
@@ -503,129 +481,123 @@ export default function MaterialCRUD({ role = 'admin' }) {
         </div>
       )}
 
+      {/* MODAL TAMBAH / EDIT */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
             onClick={closeModal}
-            className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
+            className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
           />
 
-          <div className="relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-extrabold text-slate-900">
-                {editingItem ? `Edit Material (${editingItem.nama})` : 'Tambah Material'}
+          <div className="relative z-10 max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+              <h3 className="text-sm font-bold text-slate-900">
+                {editingItem ? 'Edit Material' : 'Tambah Material'}
               </h3>
               <button
                 type="button"
                 onClick={closeModal}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                className="text-slate-400 hover:text-slate-700"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSimpan} className="space-y-4">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Nama Material *
-                </label>
-                <input
-                  required
-                  type="text"
-                  value={formData.nama}
-                  onChange={(e) =>
-                    setFormData({ ...formData, nama: e.target.value })
-                  }
-                  placeholder="Contoh: Kain Cotton Combed 30s"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-[#014871] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Deskripsi (Opsional)
-                </label>
-                <textarea
-                  rows={2}
-                  value={formData.deskripsi}
-                  onChange={(e) =>
-                    setFormData({ ...formData, deskripsi: e.target.value })
-                  }
-                  placeholder="Keterangan bahan, gramasi, atau karakteristik..."
-                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-[#014871] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Gambar Material (Opsional)
-                </label>
-                <div className="space-y-2">
+            <div className="p-4 overflow-y-auto">
+              <form id="formMaterial" onSubmit={handleSimpan} className="space-y-3">
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                    Nama Material *
+                  </label>
                   <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleFileChange}
-                    className="block w-full text-xs text-slate-500 file:mr-2.5 file:rounded-lg file:border-0 file:bg-[#014871]/10 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#014871]"
-                  />
-                  <input
+                    required
                     type="text"
-                    value={
-                      formData.gambar.startsWith('data:') ? '' : formData.gambar
-                    }
-                    onChange={(e) =>
-                      setFormData({ ...formData, gambar: e.target.value })
-                    }
-                    placeholder="Contoh: kain.jpg atau /images/material/..."
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder-slate-400 focus:border-[#014871] focus:outline-none"
+                    value={formData.nama}
+                    onChange={(e) => setFormData({ ...formData, nama: e.target.value })}
+                    placeholder="Contoh: Kain Cotton Combed 30s"
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#014871] focus:bg-white transition"
                   />
-                  {formData.gambar && (
-                    <img
-                      src={formData.gambar}
-                      alt="Preview Material"
-                      className="h-20 w-20 rounded-xl border border-slate-200 object-cover"
-                    />
-                  )}
                 </div>
-              </div>
 
-              {editingItem && (
-                <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={formData.archived}
-                    onChange={(e) =>
-                      setFormData({ ...formData, archived: e.target.checked })
-                    }
-                    className="h-4 w-4 rounded border-slate-300 text-[#014871]"
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                    Deskripsi (Opsional)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={formData.deskripsi}
+                    onChange={(e) => setFormData({ ...formData, deskripsi: e.target.value })}
+                    placeholder="Keterangan bahan..."
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#014871] focus:bg-white transition"
                   />
-                  Arsipkan material (pindahkan ke tab Arsip)
-                </label>
-              )}
+                </div>
 
-              {formError && (
-                <p className="rounded-xl bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-600">
-                  {formError}
-                </p>
-              )}
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                    Gambar (Opsional)
+                  </label>
+                  <div className="space-y-2">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleFileChange}
+                      className="block w-full text-[11px] text-slate-500 file:mr-2 file:rounded-md file:border-0 file:bg-[#014871]/10 file:px-2.5 file:py-1.5 file:text-[11px] file:font-semibold file:text-[#014871]"
+                    />
+                    <input
+                      type="text"
+                      value={formData.gambar.startsWith('data:') ? '' : formData.gambar}
+                      onChange={(e) => setFormData({ ...formData, gambar: e.target.value })}
+                      placeholder="Atau ketik URL gambar..."
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#014871] focus:bg-white transition"
+                    />
+                    {formData.gambar && (
+                      <img
+                        src={formData.gambar}
+                        alt="Preview"
+                        className="h-16 w-16 rounded-lg border border-slate-200 object-cover"
+                      />
+                    )}
+                  </div>
+                </div>
 
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={closeModal}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSaving}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#014871] px-4 py-2 text-xs font-bold text-white hover:bg-[#2c6a8a] disabled:opacity-60"
-                >
-                  <Save className="h-3.5 w-3.5" />
-                  {isSaving ? 'Menyimpan...' : 'Simpan'}
-                </button>
-              </div>
-            </form>
+                {editingItem && (
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={formData.archived}
+                      onChange={(e) => setFormData({ ...formData, archived: e.target.checked })}
+                      className="h-3.5 w-3.5 rounded border-slate-300 text-[#014871]"
+                    />
+                    Pindahkan ke Arsip
+                  </label>
+                )}
+
+                {formError && (
+                  <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600">
+                    {formError}
+                  </p>
+                )}
+              </form>
+            </div>
+
+            <div className="p-4 border-t border-slate-100 flex gap-2">
+              <button
+                type="button"
+                onClick={closeModal}
+                className="flex-1 rounded-lg border border-slate-200 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                form="formMaterial"
+                disabled={isSaving}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#014871] py-2 text-xs font-bold text-white hover:bg-[#2c6a8a] disabled:opacity-60"
+              >
+                <Save className="h-3.5 w-3.5" />
+                {isSaving ? 'Menyimpan...' : 'Simpan'}
+              </button>
+            </div>
           </div>
         </div>
       )}

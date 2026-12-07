@@ -1,13 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom'; // <-- Tambahan untuk Portal
+import { createPortal } from 'react-dom';
 import {
-  FileText,
   Printer,
   Search,
   Filter,
-  ChevronDown,
   Plus,
   X,
   Save,
@@ -73,10 +71,8 @@ export default function AdminLaporanPage() {
   const [selectedYear, setSelectedYear] = useState('all');
   const [search, setSearch] = useState('');
 
-  // State untuk Portal Print
   const [mounted, setMounted] = useState(false);
 
-  // Modal Tambah Pengeluaran Bahan Produksi
   const [modalOpen, setModalOpen] = useState(false);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -89,7 +85,7 @@ export default function AdminLaporanPage() {
   });
 
   useEffect(() => {
-    setMounted(true); // Set mounted untuk Portal
+    setMounted(true);
   }, []);
 
   useEffect(() => {
@@ -229,228 +225,151 @@ export default function AdminLaporanPage() {
   }
 
   return (
-    <div className="w-full space-y-5 text-slate-900 print:space-y-0">
-      {/* CSS PRINT YANG SUDAH DIOPTIMASI */}
+    <div className="w-full space-y-4 text-slate-900 print:space-y-0">
+      
+      {/* CSS PRINT */}
       <style>{`
         @media print {
-          @page {
-            size: A4 portrait;
-            margin: 15mm;
-          }
-          
-          /* Sembunyikan seluruh isi body (termasuk Sidebar dari layout.js) */
-          body * {
-            visibility: hidden;
-          }
-
-          /* Tampilkan HANYA elemen laporan (print-report) dan isinya */
-          .print-report, .print-report * {
-            visibility: visible;
-          }
-
-          /* Posisikan laporan di pojok kiri atas kertas */
+          @page { size: A4 portrait; margin: 15mm; }
+          body * { visibility: hidden; }
+          .print-report, .print-report * { visibility: visible; }
           .print-report {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100% !important;
-            display: block !important;
-            background: white !important;
+            position: absolute; left: 0; top: 0;
+            width: 100% !important; display: block !important; background: white !important;
           }
-
-          /* Pastikan tabel tidak meluber ke kanan */
-          .print-report table {
-            width: 100% !important;
-            table-layout: auto !important;
-            word-break: break-word !important;
-          }
+          .print-report table { width: 100% !important; table-layout: auto !important; word-break: break-word !important; }
         }
       `}</style>
 
-      {/* HEADER + TOMBOL AKSI */}
-      <div className="no-print flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+      {/* HEADER (Lebih Simpel) */}
+      <div className="no-print flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
         <div>
-          <h2 className="flex items-center gap-2 text-xl font-extrabold text-slate-900">
-            Laporan Pengeluaran Bahan Produksi
-          </h2>
-          <p className="mt-1 text-xs text-slate-600">
-            Rekapitulasi pengeluaran bahan produksi yang dicatat Admin ({periodeLabel}).
-          </p>
+          <h2 className="text-lg font-bold text-slate-900">Laporan Pengeluaran</h2>
+          <p className="text-[11px] text-slate-500 mt-0.5">Periode: {periodeLabel}</p>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           <button
-            type="button"
             onClick={openModal}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#014871] px-4 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#2c6a8a]"
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#014871] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#2c6a8a] transition"
           >
-            <Plus className="h-4 w-4" /> Tambah Pengeluaran
+            <Plus className="h-3.5 w-3.5" /> Tambah
           </button>
           <button
-            type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-800 shadow-sm transition-colors hover:bg-slate-50"
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
           >
-            <Printer className="h-4 w-4 text-[#014871]" /> Export / Cetak PDF
+            <Printer className="h-3.5 w-3.5" /> Cetak
           </button>
         </div>
       </div>
 
-      {/* FILTER BAR */}
-      <div className="no-print rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
-              <Filter className="h-4 w-4 text-[#014871]" /> Periode:
-            </div>
+      {/* FILTER BAR (Ringkas) */}
+      <div className="no-print bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-3 items-center justify-between">
+        <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
+          <Filter className="h-4 w-4 text-slate-400 shrink-0" />
+          <select
+            value={selectedMonth}
+            onChange={(e) => setSelectedMonth(e.target.value)}
+            className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#014871]"
+          >
+            {MONTHS.map((m) => (
+              <option key={m.value} value={m.value}>{m.label}</option>
+            ))}
+          </select>
+          <select
+            value={selectedYear}
+            onChange={(e) => setSelectedYear(e.target.value)}
+            className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#014871]"
+          >
+            {availableYears.map((y) => (
+              <option key={y} value={y}>{y === 'all' ? 'Semua Tahun' : y}</option>
+            ))}
+          </select>
+          {(selectedMonth !== 'all' || selectedYear !== 'all' || search) && (
+            <button
+              onClick={() => { setSelectedMonth('all'); setSelectedYear('all'); setSearch(''); }}
+              className="text-[11px] font-semibold text-rose-600 hover:underline whitespace-nowrap"
+            >
+              Reset
+            </button>
+          )}
+        </div>
 
-            <div className="relative">
-              <select
-                value={selectedMonth}
-                onChange={(e) => setSelectedMonth(e.target.value)}
-                className="appearance-none rounded-xl border border-slate-200 bg-white py-2 pl-3 pr-8 text-xs font-semibold text-slate-900 outline-none transition focus:border-[#014871]"
-              >
-                {MONTHS.map((m) => (
-                  <option key={m.value} value={m.value} className="bg-white text-slate-900">
-                    {m.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
-            </div>
-
-            <div className="relative">
-              <select
-                value={selectedYear}
-                onChange={(e) => setSelectedYear(e.target.value)}
-                className="appearance-none rounded-xl border border-slate-200 bg-white py-2 pl-3 pr-8 text-xs font-semibold text-slate-900 outline-none transition focus:border-[#014871]"
-              >
-                {availableYears.map((y) => (
-                  <option key={y} value={y} className="bg-white text-slate-900">
-                    {y === 'all' ? 'Semua Tahun' : y}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
-            </div>
-
-            {(selectedMonth !== 'all' || selectedYear !== 'all' || search) && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedMonth('all');
-                  setSelectedYear('all');
-                  setSearch('');
-                }}
-                className="text-xs font-semibold text-[#014871] hover:underline"
-              >
-                Reset Filter
-              </button>
-            )}
-          </div>
-
-          <div className="relative w-full lg:w-64">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari kode, kategori, keterangan..."
-              className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs font-medium text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-[#014871]"
-            />
-          </div>
+        <div className="relative w-full sm:w-56">
+          <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari data..."
+            className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-2 text-xs text-slate-700 outline-none focus:border-[#014871]"
+          />
         </div>
       </div>
 
       {errorMsg && (
-        <div className="no-print rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700">
+        <div className="no-print rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
           {errorMsg}
         </div>
       )}
 
-      {/* RINGKASAN 3 KARTU */}
-      <div className="no-print grid gap-4 sm:grid-cols-3">
-        {[
-          { label: 'Total Transaksi', value: items.length, sub: 'pengeluaran bahan produksi' },
-          {
-            label: 'Total Pengeluaran',
-            value: formatRupiah(totalPengeluaran),
-            sub: 'bahan produksi admin',
-          },
-          {
-            label: 'Rata-rata / Transaksi',
-            value: formatRupiah(avgTransaksi),
-            sub: 'per catatan pengeluaran',
-          },
-        ].map((s) => (
-          <div
-            key={s.label}
-            className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs"
-          >
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              {s.label}
-            </p>
-            <h3 className="mt-1.5 text-xl font-extrabold text-slate-900">{s.value}</h3>
-            <p className="mt-0.5 text-[11px] text-slate-500">{s.sub}</p>
-          </div>
-        ))}
+      {/* RINGKASAN KARTU (Grid Sejajar) */}
+      <div className="no-print grid grid-cols-2 md:grid-cols-3 gap-3">
+        <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Total Transaksi</p>
+          <h3 className="mt-1 text-lg font-extrabold text-slate-900">{items.length}</h3>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Total Pengeluaran</p>
+          <h3 className="mt-1 text-lg font-extrabold text-[#014871]">{formatRupiah(totalPengeluaran)}</h3>
+        </div>
+        <div className="col-span-2 md:col-span-1 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Rata-rata / Transaksi</p>
+          <h3 className="mt-1 text-lg font-extrabold text-slate-900">{formatRupiah(avgTransaksi)}</h3>
+        </div>
       </div>
 
       {/* TABEL LAPORAN (TAMPILAN WEB) */}
-      <div className="no-print overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+      <div className="no-print overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         {isLoading ? (
-          <div className="p-10 text-center text-sm text-slate-500">
-            Mengambil data dari database...
-          </div>
+          <div className="p-8 text-center text-xs text-slate-500">Memuat data...</div>
         ) : (
           <>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs text-slate-700">
-                <thead className="border-b border-slate-200 bg-slate-50 uppercase text-slate-500">
+                <thead className="border-b border-slate-200 bg-slate-50 uppercase text-[10px] text-slate-500">
                   <tr>
-                    <th className="px-5 py-3.5 font-bold">Kode</th>
-                    <th className="px-5 py-3.5 font-bold">Tanggal</th>
-                    <th className="px-5 py-3.5 font-bold">Kategori</th>
-                    <th className="px-5 py-3.5 font-bold">Keterangan</th>
-                    <th className="px-5 py-3.5 text-right font-bold">Nominal</th>
+                    <th className="px-4 py-2.5 font-bold">Kode</th>
+                    <th className="px-4 py-2.5 font-bold">Tanggal</th>
+                    <th className="px-4 py-2.5 font-bold">Kategori</th>
+                    <th className="px-4 py-2.5 font-bold">Keterangan</th>
+                    <th className="px-4 py-2.5 text-right font-bold">Nominal</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {items.map((o) => (
-                    <tr key={o.id} className="transition hover:bg-slate-50/70">
-                      <td className="px-5 py-3.5 font-bold text-[#014871]">
-                        {o.kode || `#${o.id}`}
-                      </td>
-                      <td className="px-5 py-3.5">{formatTanggal(o.tanggal)}</td>
-                      <td className="px-5 py-3.5 font-semibold text-slate-900">{o.kategori}</td>
-                      <td className="px-5 py-3.5">{o.keterangan || '-'}</td>
-                      <td className="px-5 py-3.5 text-right font-extrabold text-slate-900">
-                        {formatRupiah(o.nominal)}
-                      </td>
+                    <tr key={o.id} className="hover:bg-slate-50/50 transition">
+                      <td className="px-4 py-2.5 font-bold text-[#014871]">{o.kode || `#${o.id}`}</td>
+                      <td className="px-4 py-2.5">{formatTanggal(o.tanggal)}</td>
+                      <td className="px-4 py-2.5 font-medium text-slate-900">{o.kategori}</td>
+                      <td className="px-4 py-2.5 text-slate-500">{o.keterangan || '-'}</td>
+                      <td className="px-4 py-2.5 text-right font-bold text-slate-900">{formatRupiah(o.nominal)}</td>
                     </tr>
                   ))}
                 </tbody>
                 {items.length > 0 && (
                   <tfoot className="border-t-2 border-slate-200 bg-slate-50">
                     <tr>
-                      <td colSpan={4} className="px-5 py-3.5 text-right font-bold text-slate-900">
-                        TOTAL PENGELUARAN
-                      </td>
-                      <td className="px-5 py-3.5 text-right font-extrabold text-[#014871]">
-                        {formatRupiah(totalPengeluaran)}
-                      </td>
+                      <td colSpan={4} className="px-4 py-2.5 text-right font-bold text-slate-900">TOTAL</td>
+                      <td className="px-4 py-2.5 text-right font-extrabold text-[#014871]">{formatRupiah(totalPengeluaran)}</td>
                     </tr>
                   </tfoot>
                 )}
               </table>
             </div>
-
             {items.length === 0 && (
-              <div className="p-10 text-center">
-                <Search className="mx-auto h-10 w-10 text-slate-300" strokeWidth={1.5} />
-                <p className="mt-3 text-xs font-bold text-slate-700">
-                  Belum ada catatan pengeluaran bahan produksi di periode ini.
-                </p>
+              <div className="p-8 text-center">
+                <p className="text-xs font-medium text-slate-500">Belum ada data pengeluaran.</p>
               </div>
             )}
           </>
@@ -460,16 +379,13 @@ export default function AdminLaporanPage() {
       {/* VERSI CETAK / PRINT MENGGUNAKAN PORTAL */}
       {mounted && createPortal(
         <div className="print-report hidden text-black font-sans">
-          {/* HEADER */}
           <div className="flex justify-between items-start border-b-2 border-black pb-4 mb-4">
             <div>
               <p className="text-sm font-bold uppercase tracking-wider text-slate-600">RR KONVEKSI · ADMIN</p>
               <h1 className="mt-1 text-2xl font-extrabold uppercase tracking-tight text-black">
                 Laporan Pengeluaran Bahan
               </h1>
-              <p className="mt-1 text-xs text-slate-700">
-                Jl. Raya Telang, Bangkalan, Madura · WA: 0852-3140-4820
-              </p>
+              <p className="mt-1 text-xs text-slate-700">Jl. Raya Telang, Bangkalan, Madura · WA: 0852-3140-4820</p>
             </div>
             <div className="text-right">
               <div className="text-3xl font-extrabold text-[#014871] tracking-tighter">RR</div>
@@ -477,7 +393,6 @@ export default function AdminLaporanPage() {
             </div>
           </div>
 
-          {/* INFO LAPORAN */}
           <div className="mb-6 flex justify-between text-xs text-slate-800">
             <div className="space-y-1">
               <p><span className="inline-block w-24 font-semibold">Periode</span>: {periodeLabel}</p>
@@ -490,7 +405,6 @@ export default function AdminLaporanPage() {
             </div>
           </div>
 
-          {/* TABEL UTAMA PRINT */}
           <table className="w-full border-collapse text-left text-xs mb-6">
             <thead>
               <tr className="bg-slate-50 border border-black">
@@ -524,28 +438,20 @@ export default function AdminLaporanPage() {
             </tbody>
           </table>
 
-          {/* RINGKASAN TOTAL */}
           <div className="flex justify-end mb-12">
             <div className="w-1/2 border border-black text-xs">
-              <div className="flex justify-between border-b border-black px-4 py-2">
-                <span className="font-semibold">Total Pengeluaran</span>
-                <span className="font-semibold">{formatRupiah(totalPengeluaran)}</span>
-              </div>
               <div className="flex justify-between bg-slate-50 px-4 py-2">
-                <span className="font-bold uppercase tracking-wide">Total Akhir</span>
+                <span className="font-bold uppercase tracking-wide">Total Pengeluaran</span>
                 <span className="font-extrabold">{formatRupiah(totalPengeluaran)}</span>
               </div>
             </div>
           </div>
 
-          {/* TANDA TANGAN */}
           <div className="mt-16 flex justify-end pr-8">
             <div className="text-center text-xs">
               <p className="mb-1">Mengetahui,</p>
               <p className="font-bold mb-16">Owner · RR Konveksi</p>
-              <p className="border-t border-black pt-1 font-semibold inline-block px-8">
-                Ryan
-              </p>
+              <p className="border-t border-black pt-1 font-semibold inline-block px-8">Ryan</p>
             </div>
           </div>
         </div>,
@@ -555,114 +461,80 @@ export default function AdminLaporanPage() {
       {/* MODAL TAMBAH PENGELUARAN */}
       {modalOpen && (
         <div className="no-print fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            onClick={() => !saving && setModalOpen(false)}
-            className="absolute inset-0 bg-slate-900/40"
-          />
-          <div className="relative z-10 w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-xl">
+          <div onClick={() => !saving && setModalOpen(false)} className="absolute inset-0 bg-slate-900/40" />
+          <div className="relative z-10 w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 text-slate-900 shadow-xl">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-base font-extrabold text-slate-900">
-                Tambah Pengeluaran Bahan
-              </h3>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="text-slate-400 hover:text-slate-700"
-              >
+              <h3 className="text-sm font-extrabold text-slate-900">Tambah Pengeluaran Bahan</h3>
+              <button onClick={() => setModalOpen(false)} className="text-slate-400 hover:text-slate-700">
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateSubmit} className="space-y-3.5">
+            <form onSubmit={handleCreateSubmit} className="space-y-3">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Kategori Bahan
-                </label>
+                <label className="mb-1 block text-[11px] font-semibold text-slate-700">Kategori Bahan</label>
                 <select
                   value={form.kategori}
                   onChange={(e) => setForm({ ...form, kategori: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
                 >
                   {KATEGORI_PENGELUARAN_BAHAN.map((k) => (
-                    <option key={k} value={k} className="bg-white text-slate-900">
-                      {k}
-                    </option>
+                    <option key={k} value={k}>{k}</option>
                   ))}
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Nominal (Rp)
-                  </label>
+                  <label className="mb-1 block text-[11px] font-semibold text-slate-700">Nominal (Rp)</label>
                   <input
-                    type="number"
-                    min="1"
-                    required
+                    type="number" min="1" required
                     value={form.nominal}
                     onChange={(e) => setForm({ ...form, nominal: e.target.value })}
                     placeholder="0"
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 placeholder:text-slate-400"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Tanggal
-                  </label>
+                  <label className="mb-1 block text-[11px] font-semibold text-slate-700">Tanggal</label>
                   <input
-                    type="date"
-                    required
+                    type="date" required
                     value={form.tanggal}
                     onChange={(e) => setForm({ ...form, tanggal: e.target.value })}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Bukti Transaksi (Opsional)
-                </label>
+                <label className="mb-1 block text-[11px] font-semibold text-slate-700">Bukti Transaksi (Opsional)</label>
                 <input
                   type="text"
                   value={form.bukti}
                   onChange={(e) => setForm({ ...form, bukti: e.target.value })}
-                  placeholder="Link atau nama file bukti"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 placeholder:text-slate-400"
+                  placeholder="Link atau nama file"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Keterangan
-                </label>
+                <label className="mb-1 block text-[11px] font-semibold text-slate-700">Keterangan</label>
                 <input
                   type="text"
                   value={form.keterangan}
                   onChange={(e) => setForm({ ...form, keterangan: e.target.value })}
-                  placeholder="Catatan pengeluaran bahan"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 placeholder:text-slate-400"
+                  placeholder="Catatan..."
+                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
                 />
               </div>
 
-              {formError && (
-                <p className="text-xs font-semibold text-rose-600">{formError}</p>
-              )}
+              {formError && <p className="text-[11px] font-semibold text-rose-600">{formError}</p>}
 
               <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                >
+                <button type="button" onClick={() => setModalOpen(false)} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
                   Batal
                 </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#014871] px-4 py-2 text-xs font-bold text-white"
-                >
+                <button type="submit" disabled={saving} className="inline-flex items-center gap-1.5 rounded-lg bg-[#014871] px-3 py-1.5 text-xs font-bold text-white">
                   <Save className="h-3.5 w-3.5" /> {saving ? 'Menyimpan...' : 'Simpan'}
                 </button>
               </div>
