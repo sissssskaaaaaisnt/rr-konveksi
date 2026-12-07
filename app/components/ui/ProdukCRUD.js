@@ -328,12 +328,12 @@ export default function ProdukCRUD({ role = 'admin' }) {
       <div className="flex flex-col lg:flex-row gap-3 items-center justify-between">
         
         {/* Tab Aktif / Arsip */}
-        <div className="flex bg-slate-200/60 p-1 rounded-lg w-full lg:w-auto shrink-0">
+        <div className="flex p-1 rounded-lg w-full lg:w-auto shrink-0">
           <button
             type="button"
             onClick={() => setViewTab('aktif')}
             className={`flex-1 lg:flex-none px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${
-              viewTab === 'aktif' ? 'bg-white text-[#014871] shadow-sm' : 'text-slate-500 hover:text-slate-700'
+              viewTab === 'aktif' ? 'text-[#014871] font-bold' : 'text-slate-500 hover:text-slate-700'
             }`}
           >
             Aktif ({aktifCount})
@@ -342,7 +342,7 @@ export default function ProdukCRUD({ role = 'admin' }) {
             type="button"
             onClick={() => setViewTab('arsip')}
             className={`flex-1 lg:flex-none px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${
-              viewTab === 'arsip' ? 'bg-white text-[#014871] shadow-sm' : 'text-slate-500 hover:text-slate-700'
+              viewTab === 'arsip' ? 'text-[#014871] font-bold' : 'text-slate-500 hover:text-slate-700'
             }`}
           >
             Arsip ({arsipCount})
@@ -354,7 +354,7 @@ export default function ProdukCRUD({ role = 'admin' }) {
           <select
             value={kategoriFilter}
             onChange={(e) => setKategoriFilter(e.target.value)}
-            className="w-full sm:w-auto rounded-lg border border-slate-200 bg-transparent px-2 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#014871]"
+            className="w-full sm:w-auto rounded-lg border border-slate-300 bg-transparent px-2 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#014871]"
           >
             <option value="all">Semua Kategori</option>
             {KATEGORI_LIST.map((kat) => (
@@ -369,7 +369,7 @@ export default function ProdukCRUD({ role = 'admin' }) {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari produk..."
-              className="w-full rounded-lg border border-slate-200 bg-transparent py-1.5 pl-8 pr-2 text-xs text-slate-700 outline-none focus:border-[#014871]"
+              className="w-full rounded-lg border border-slate-300 bg-transparent py-1.5 pl-8 pr-2 text-xs text-slate-700 outline-none focus:border-[#014871]"
             />
           </div>
         </div>
@@ -415,7 +415,7 @@ export default function ProdukCRUD({ role = 'admin' }) {
             return (
               <div
                 key={item.id}
-                className="group flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:border-[#3d8fb5] hover:shadow-md"
+                className="group flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-transparent transition hover:border-[#3d8fb5]"
               >
                 <div>
                   <div className="relative aspect-square w-full overflow-hidden bg-slate-100">
@@ -454,11 +454,11 @@ export default function ProdukCRUD({ role = 'admin' }) {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-1 border-t border-slate-100 bg-slate-50/50 p-1.5">
+                <div className="grid grid-cols-2 gap-1 border-t border-slate-100 p-1.5">
                   <button
                     type="button"
                     onClick={() => openEditModal(item)}
-                    className="inline-flex items-center justify-center gap-1 rounded-md border border-slate-200 bg-white py-1 text-[10px] font-bold text-[#014871] transition hover:bg-slate-100"
+                    className="inline-flex items-center justify-center gap-1 rounded-md border border-slate-200 bg-transparent py-1 text-[10px] font-bold text-[#014871] transition hover:bg-slate-50"
                   >
                     <Edit2 className="h-3 w-3" /> Edit
                   </button>
@@ -466,7 +466,7 @@ export default function ProdukCRUD({ role = 'admin' }) {
                   <button
                     type="button"
                     onClick={() => handleToggleArchive(item)}
-                    className="inline-flex items-center justify-center gap-1 rounded-md border border-slate-200 bg-white py-1 text-[10px] font-bold text-slate-700 transition hover:bg-slate-100"
+                    className="inline-flex items-center justify-center gap-1 rounded-md border border-slate-200 bg-transparent py-1 text-[10px] font-bold text-slate-700 transition hover:bg-slate-50"
                   >
                     {archived ? (
                       <><ArchiveRestore className="h-3 w-3 text-[#3d8fb5]" /> Pulih</>
@@ -514,7 +514,7 @@ export default function ProdukCRUD({ role = 'admin' }) {
                     value={formData.nama}
                     onChange={(e) => setFormData({ ...formData, nama: e.target.value })}
                     placeholder="Contoh: Jersey Full Printing"
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#014871] focus:bg-white transition"
+                    className="w-full rounded-lg border border-slate-200 bg-transparent px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#014871] transition"
                     autoFocus
                   />
                 </div>
@@ -527,7 +527,7 @@ export default function ProdukCRUD({ role = 'admin' }) {
                     <select
                       value={formData.kategori}
                       onChange={(e) => setFormData({ ...formData, kategori: e.target.value })}
-                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#014871] focus:bg-white transition"
+                      className="w-full rounded-lg border border-slate-200 bg-transparent px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#014871] transition"
                     >
                       {KATEGORI_LIST.map((kat) => (
                         <option key={kat} value={kat}>{kat}</option>
@@ -545,7 +545,7 @@ export default function ProdukCRUD({ role = 'admin' }) {
                       value={formData.harga}
                       onChange={(e) => setFormData({ ...formData, harga: e.target.value })}
                       placeholder="135000"
-                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#014871] focus:bg-white transition"
+                      className="w-full rounded-lg border border-slate-200 bg-transparent px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#014871] transition"
                     />
                   </div>
                 </div>
@@ -559,7 +559,7 @@ export default function ProdukCRUD({ role = 'admin' }) {
                     value={formData.deskripsi}
                     onChange={(e) => setFormData({ ...formData, deskripsi: e.target.value })}
                     placeholder="Detail bahan, jahitan..."
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#014871] focus:bg-white transition"
+                    className="w-full rounded-lg border border-slate-200 bg-transparent px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#014871] transition"
                   />
                 </div>
 
@@ -579,7 +579,7 @@ export default function ProdukCRUD({ role = 'admin' }) {
                       value={formData.gambar.startsWith('data:') ? '' : formData.gambar}
                       onChange={(e) => setFormData({ ...formData, gambar: e.target.value })}
                       placeholder="Atau ketik URL gambar..."
-                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#014871] focus:bg-white transition"
+                      className="w-full rounded-lg border border-slate-200 bg-transparent px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#014871] transition"
                     />
                     {formData.gambar && (
                       <img
@@ -592,7 +592,7 @@ export default function ProdukCRUD({ role = 'admin' }) {
                 </div>
 
                 {editingProduct && (
-                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700">
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700">
                     <input
                       type="checkbox"
                       checked={formData.isArchived}

@@ -228,21 +228,21 @@ export default function StokBahanUI() {
     }
   };
 
-  const inputClass = 'w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#014871] focus:bg-white transition';
+  const inputClass = 'w-full rounded-lg border border-slate-200 bg-transparent px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#014871] transition';
 
   if (isLoading) return <div className="p-8 text-center text-xs font-medium text-slate-500">Memuat data stok...</div>;
 
   return (
     <div className="w-full space-y-4">
       
-      {/* HEADER, TAB, & ACTION (Tanpa Background Kotak Putih) */}
+      {/* HEADER, TAB, & ACTION (Tanpa Background) */}
       <div className="flex flex-col lg:flex-row gap-3 items-center justify-between">
         {/* Tab Bahan / Supplier */}
-        <div className="flex bg-slate-200/60 p-1 rounded-lg w-full lg:w-auto shrink-0">
+        <div className="flex p-1 rounded-lg w-full lg:w-auto shrink-0">
           <button
             onClick={() => setActiveTab('bahan')}
             className={`flex-1 lg:flex-none flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${
-              activeTab === 'bahan' ? 'bg-white text-[#014871] shadow-sm' : 'text-slate-500 hover:text-slate-700'
+              activeTab === 'bahan' ? 'text-[#014871] font-bold' : 'text-slate-500 hover:text-slate-700'
             }`}
           >
             <Boxes className="h-3.5 w-3.5" /> Bahan
@@ -250,7 +250,7 @@ export default function StokBahanUI() {
           <button
             onClick={() => setActiveTab('supplier')}
             className={`flex-1 lg:flex-none flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${
-              activeTab === 'supplier' ? 'bg-white text-[#014871] shadow-sm' : 'text-slate-500 hover:text-slate-700'
+              activeTab === 'supplier' ? 'text-[#014871] font-bold' : 'text-slate-500 hover:text-slate-700'
             }`}
           >
             <Users className="h-3.5 w-3.5" /> Supplier
@@ -263,7 +263,7 @@ export default function StokBahanUI() {
             <select
               value={filterKategori}
               onChange={(e) => setFilterKategori(e.target.value)}
-              className="w-full sm:w-auto rounded-lg border border-slate-200 bg-transparent px-2 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#014871]"
+              className="w-full sm:w-auto rounded-lg border border-slate-300 bg-transparent px-2 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#014871]"
             >
               <option value="all">Semua Kategori</option>
               {KATEGORI_BAHAN.map((k) => <option key={k} value={k}>{k}</option>)}
@@ -271,7 +271,7 @@ export default function StokBahanUI() {
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
-              className="w-full sm:w-auto rounded-lg border border-slate-200 bg-transparent px-2 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#014871]"
+              className="w-full sm:w-auto rounded-lg border border-slate-300 bg-transparent px-2 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#014871]"
             >
               <option value="all">Semua Status</option>
               <option value="Aman">Aman</option>
@@ -286,7 +286,7 @@ export default function StokBahanUI() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Cari bahan..."
-                className="w-full rounded-lg border border-slate-200 bg-transparent py-1.5 pl-8 pr-2 text-xs text-slate-700 outline-none focus:border-[#014871]"
+                className="w-full rounded-lg border border-slate-300 bg-transparent py-1.5 pl-8 pr-2 text-xs text-slate-700 outline-none focus:border-[#014871]"
               />
             </div>
           </div>
@@ -303,22 +303,22 @@ export default function StokBahanUI() {
         )}
       </div>
 
-      {/* RINGKASAN 4 KOTAK (Tanpa Background Putih) */}
+      {/* RINGKASAN 4 KOTAK (Tanpa Background) */}
       {activeTab === 'bahan' && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3">
-          <div className="rounded-xl border border-slate-200 bg-transparent p-3">
+          <div className="rounded-xl border border-slate-200 p-3">
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Total Bahan</p>
             <h3 className="mt-1 text-lg font-extrabold text-slate-900">{totalItems}</h3>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-transparent p-3">
+          <div className="rounded-xl border border-slate-200 p-3">
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Stok Aman</p>
             <h3 className="mt-1 text-lg font-extrabold text-emerald-600">{itemsAman}</h3>
           </div>
-          <button onClick={() => { setFilterStatus('Menipis'); setActiveTab('bahan'); }} className="text-left rounded-xl border border-slate-200 bg-transparent p-3 hover:border-amber-300 transition">
+          <button onClick={() => { setFilterStatus('Menipis'); setActiveTab('bahan'); }} className="text-left rounded-xl border border-slate-200 p-3 hover:border-amber-300 transition">
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Perlu Restock</p>
             <h3 className="mt-1 text-lg font-extrabold text-amber-600">{perluRestock}</h3>
           </button>
-          <div className="rounded-xl border border-slate-200 bg-transparent p-3">
+          <div className="rounded-xl border border-slate-200 p-3">
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Nilai Stok</p>
             <h3 className="mt-1 text-sm font-extrabold text-[#014871] truncate">{formatRupiah(totalNilaiStok)}</h3>
           </div>
@@ -332,7 +332,7 @@ export default function StokBahanUI() {
         </div>
       )}
 
-      {/* KONTEN TAB BAHAN (TABEL Tanpa Background Putih) */}
+      {/* KONTEN TAB BAHAN (TABEL Tanpa Background) */}
       {activeTab === 'bahan' && (
         <div className="overflow-hidden rounded-xl border border-slate-200">
           <div className="overflow-x-auto">
