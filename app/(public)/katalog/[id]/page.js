@@ -25,25 +25,23 @@ function resolveGambarProduk(produk) {
       ''
   ).trim();
 
-  if (raw) {
-    if (
-      raw.startsWith('http://') ||
-      raw.startsWith('https://') ||
-      raw.startsWith('data:image/')
-    ) {
-      return raw;
-    }
+  if (!raw) return '';
 
-    const clean = raw.replace(/^\/+/, '').replace(/^public\//, '');
-
-    if (clean.startsWith('images/')) return `/${clean}`;
-    if (clean.startsWith('produk/')) return `/images/${clean}`;
-    if (clean.includes('/')) return `/${clean}`;
-
-    return `/images/produk/${clean}`;
+  if (
+    raw.startsWith('http://') ||
+    raw.startsWith('https://') ||
+    raw.startsWith('data:image/')
+  ) {
+    return raw;
   }
 
-  return '/images/LOGO RR CORP.png';
+  const clean = raw.replace(/^\/+/, '').replace(/^public\//, '');
+
+  if (clean.startsWith('images/')) return `/${clean}`;
+  if (clean.startsWith('produk/')) return `/images/${clean}`;
+  if (clean.includes('/')) return `/${clean}`;
+
+  return `/images/produk/${clean}`;
 }
 
 export default async function ProdukDetailPage({ params }) {
@@ -84,6 +82,7 @@ export default async function ProdukDetailPage({ params }) {
     );
   }
 
+  const gambarUrl = resolveGambarProduk(produk);
   const hargaTermurah = produk.daftarHarga[0]?.harga || 0;
 
   return (
@@ -99,11 +98,13 @@ export default async function ProdukDetailPage({ params }) {
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16">
         <div>
           <div className="group relative flex aspect-square items-center justify-center overflow-hidden rounded-3xl border border-white/60 bg-slate-100 shadow-xl backdrop-blur-xl">
-            <img
-              src={resolveGambarProduk(produk)}
-              alt={produk.nama}
-              className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-            />
+            {gambarUrl && (
+              <img
+                src={gambarUrl}
+                alt={produk.nama}
+                className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+              />
+            )}
             <span className="absolute left-4 top-4 rounded-full bg-[#2c6a8a] px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white shadow-md">
               {produk.kategori}
             </span>
