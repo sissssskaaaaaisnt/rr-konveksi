@@ -26,21 +26,6 @@ const KATEGORI_LIST = [
   'Lainnya',
 ];
 
-const DEFAULT_PRODUCT_IMAGE = '/images/produk/default.jpg';
-
-const PRODUCT_IMAGE_MAP = {
-  almameter: '/images/produk/almameter.jpg',
-  'coach-jaket': '/images/produk/coach-jaket.jpg',
-  coach: '/images/produk/coach-jaket.jpg',
-  'jaket-varsity': '/images/produk/jaket-varsity.jpg',
-  varsity: '/images/produk/jaket-varsity.jpg',
-  pdh: '/images/produk/pdh.jpg',
-  'pdh-pakaian-dinas-harian': '/images/produk/pdh.jpg',
-  'polo-shirt': '/images/produk/polo.jpg',
-  polo: '/images/produk/polo.jpg',
-  rompi: '/images/produk/rompi.jpg',
-};
-
 function formatRupiah(n) {
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
@@ -58,14 +43,6 @@ function getHargaProduk(item) {
     return Number(target?.harga ?? 0) || 0;
   }
   return Number(item?.harga ?? item?.price ?? 0) || 0;
-}
-
-function slugifyProductName(str = '') {
-  return String(str)
-    .toLowerCase()
-    .replace(/\(.*?\)/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
 }
 
 function getGambarProduk(item) {
@@ -93,13 +70,6 @@ function getGambarProduk(item) {
         cleanPath = cleanPath.slice('public/'.length);
       }
 
-      const fileOnly = cleanPath.split('/').pop()?.toLowerCase() || '';
-      const baseName = fileOnly.replace(/\.[a-z0-9]+$/, '');
-
-      if (PRODUCT_IMAGE_MAP[baseName]) {
-        return PRODUCT_IMAGE_MAP[baseName];
-      }
-
       if (cleanPath.startsWith('images/produk/')) {
         return `/${cleanPath}`;
       }
@@ -113,18 +83,7 @@ function getGambarProduk(item) {
     }
   }
 
-  const slug = slugifyProductName(item?.id || item?.nama || item?.kategori || '');
-  if (slug && PRODUCT_IMAGE_MAP[slug]) {
-    return PRODUCT_IMAGE_MAP[slug];
-  }
-
-  for (const [key, path] of Object.entries(PRODUCT_IMAGE_MAP)) {
-    if (slug.includes(key)) {
-      return path;
-    }
-  }
-
-  return DEFAULT_PRODUCT_IMAGE;
+  return '';
 }
 
 export default function ProdukCRUD({ role = 'admin' }) {
@@ -221,13 +180,7 @@ export default function ProdukCRUD({ role = 'admin' }) {
   }, [products, viewTab, kategoriFilter, search]);
 
   const handleImageError = (itemId) => {
-    setImageOverrides((prev) => {
-      if (prev[itemId] === DEFAULT_PRODUCT_IMAGE) {
-        setBrokenImages((bPrev) => ({ ...bPrev, [itemId]: true }));
-        return prev;
-      }
-      return { ...prev, [itemId]: DEFAULT_PRODUCT_IMAGE };
-    });
+    setBrokenImages((prev) => ({ ...prev, [itemId]: true }));
   };
 
   const openAddModal = () => {
@@ -256,7 +209,7 @@ export default function ProdukCRUD({ role = 'admin' }) {
       harga: String(getHargaProduk(item) || ''),
       bahan: item.daftarHarga?.[0]?.bahan?.nama || '',
       deskripsi: item.deskripsi || '',
-      gambar: imageOverrides[item.id] || getGambarProduk(item),
+      gambar: imageOverrides[item.id] ?? getGambarProduk(item),
       isArchived: isArchived(item),
     });
     setIsModalOpen(true);
@@ -475,7 +428,7 @@ export default function ProdukCRUD({ role = 'admin' }) {
             const archived = isArchived(item);
             const harga = getHargaProduk(item);
             const baseSrc = getGambarProduk(item);
-            const activeSrc = imageOverrides[item.id] || baseSrc;
+            const activeSrc = imageOverrides[item.id] ?? baseSrc;
             const showImg = Boolean(activeSrc) && !brokenImages[item.id];
 
             return (
