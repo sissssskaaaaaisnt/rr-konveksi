@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom'; // <-- Tambahan untuk Portal
 import {
   FileText,
   Printer,
@@ -72,6 +73,9 @@ export default function AdminLaporanPage() {
   const [selectedYear, setSelectedYear] = useState('all');
   const [search, setSearch] = useState('');
 
+  // State untuk Portal Print
+  const [mounted, setMounted] = useState(false);
+
   // Modal Tambah Pengeluaran Bahan Produksi
   const [modalOpen, setModalOpen] = useState(false);
   const [formError, setFormError] = useState('');
@@ -83,6 +87,10 @@ export default function AdminLaporanPage() {
     keterangan: '',
     bukti: '',
   });
+
+  useEffect(() => {
+    setMounted(true); // Set mounted untuk Portal
+  }, []);
 
   useEffect(() => {
     const raw = localStorage.getItem('user');
@@ -222,27 +230,39 @@ export default function AdminLaporanPage() {
 
   return (
     <div className="w-full space-y-5 text-slate-900 print:space-y-0">
+      {/* CSS PRINT YANG SUDAH DIOPTIMASI */}
       <style>{`
         @media print {
           @page {
             size: A4 portrait;
-            margin: 1.5cm;
+            margin: 15mm;
           }
-          html, body, main {
-            background: #ffffff !important;
-            color: #000000 !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            width: 100% !important;
-            max-width: 100% !important;
-            overflow: visible !important;
+          
+          /* Sembunyikan seluruh isi body (termasuk Sidebar dari layout.js) */
+          body * {
+            visibility: hidden;
           }
-          aside, header, nav, .no-print {
-            display: none !important;
+
+          /* Tampilkan HANYA elemen laporan (print-report) dan isinya */
+          .print-report, .print-report * {
+            visibility: visible;
           }
+
+          /* Posisikan laporan di pojok kiri atas kertas */
           .print-report {
-            display: block !important;
+            position: absolute;
+            left: 0;
+            top: 0;
             width: 100% !important;
+            display: block !important;
+            background: white !important;
+          }
+
+          /* Pastikan tabel tidak meluber ke kanan */
+          .print-report table {
+            width: 100% !important;
+            table-layout: auto !important;
+            word-break: break-word !important;
           }
         }
       `}</style>
@@ -376,7 +396,7 @@ export default function AdminLaporanPage() {
         ))}
       </div>
 
-      {/* TABEL LAPORAN */}
+      {/* TABEL LAPORAN (TAMPILAN WEB) */}
       <div className="no-print overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
         {isLoading ? (
           <div className="p-10 text-center text-sm text-slate-500">
@@ -437,97 +457,100 @@ export default function AdminLaporanPage() {
         )}
       </div>
 
-      {/* VERSI CETAK / PRINT */}
-      <div className="print-report hidden text-black font-sans">
-        {/* HEADER */}
-        <div className="flex justify-between items-start border-b-2 border-black pb-4 mb-4">
-          <div>
-            <p className="text-sm font-bold uppercase tracking-wider text-slate-600">RR KONVEKSI · ADMIN</p>
-            <h1 className="mt-1 text-2xl font-extrabold uppercase tracking-tight text-black">
-              Laporan Pengeluaran Bahan
-            </h1>
-            <p className="mt-1 text-xs text-slate-700">
-              Jl. Raya Telang, Bangkalan, Madura · WA: 0852-3140-4820
-            </p>
+      {/* VERSI CETAK / PRINT MENGGUNAKAN PORTAL */}
+      {mounted && createPortal(
+        <div className="print-report hidden text-black font-sans">
+          {/* HEADER */}
+          <div className="flex justify-between items-start border-b-2 border-black pb-4 mb-4">
+            <div>
+              <p className="text-sm font-bold uppercase tracking-wider text-slate-600">RR KONVEKSI · ADMIN</p>
+              <h1 className="mt-1 text-2xl font-extrabold uppercase tracking-tight text-black">
+                Laporan Pengeluaran Bahan
+              </h1>
+              <p className="mt-1 text-xs text-slate-700">
+                Jl. Raya Telang, Bangkalan, Madura · WA: 0852-3140-4820
+              </p>
+            </div>
+            <div className="text-right">
+              <div className="text-3xl font-extrabold text-[#014871] tracking-tighter">RR</div>
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Konveksi</p>
+            </div>
           </div>
-          <div className="text-right">
-            <div className="text-3xl font-extrabold text-[#014871] tracking-tighter">RR</div>
-            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Konveksi</p>
-          </div>
-        </div>
 
-        {/* INFO LAPORAN */}
-        <div className="mb-6 flex justify-between text-xs text-slate-800">
-          <div className="space-y-1">
-            <p><span className="inline-block w-24 font-semibold">Periode</span>: {periodeLabel}</p>
-            <p><span className="inline-block w-24 font-semibold">Kelompok</span>: Bahan Produksi (Admin)</p>
-            <p><span className="inline-block w-24 font-semibold">Total Transaksi</span>: {items.length} transaksi</p>
+          {/* INFO LAPORAN */}
+          <div className="mb-6 flex justify-between text-xs text-slate-800">
+            <div className="space-y-1">
+              <p><span className="inline-block w-24 font-semibold">Periode</span>: {periodeLabel}</p>
+              <p><span className="inline-block w-24 font-semibold">Kelompok</span>: Bahan Produksi (Admin)</p>
+              <p><span className="inline-block w-24 font-semibold">Total Transaksi</span>: {items.length} transaksi</p>
+            </div>
+            <div className="space-y-1 text-right">
+              <p><span className="font-semibold">Tanggal Cetak</span>: {new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+              <p><span className="font-semibold">Dicetak Oleh</span>: {user?.nama || 'Admin'}</p>
+            </div>
           </div>
-          <div className="space-y-1 text-right">
-            <p><span className="font-semibold">Tanggal Cetak</span>: {new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
-            <p><span className="font-semibold">Dicetak Oleh</span>: {user?.nama || 'Admin'}</p>
-          </div>
-        </div>
 
-        {/* TABEL UTAMA */}
-        <table className="w-full border-collapse text-left text-xs mb-6">
-          <thead>
-            <tr className="bg-slate-50 border border-black">
-              <th className="border border-black px-3 py-2 font-bold text-center w-10">No</th>
-              <th className="border border-black px-3 py-2 font-bold">Kode</th>
-              <th className="border border-black px-3 py-2 font-bold">Tanggal</th>
-              <th className="border border-black px-3 py-2 font-bold">Kategori</th>
-              <th className="border border-black px-3 py-2 font-bold">Keterangan</th>
-              <th className="border border-black px-3 py-2 font-bold text-right">Nominal</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.length > 0 ? (
-              items.map((o, idx) => (
-                <tr key={o.id} className="border border-black">
-                  <td className="border border-black px-3 py-2 text-center">{idx + 1}</td>
-                  <td className="border border-black px-3 py-2 font-semibold">{o.kode || `#${o.id}`}</td>
-                  <td className="border border-black px-3 py-2">{formatTanggal(o.tanggal)}</td>
-                  <td className="border border-black px-3 py-2">{o.kategori}</td>
-                  <td className="border border-black px-3 py-2">{o.keterangan || '-'}</td>
-                  <td className="border border-black px-3 py-2 text-right">{formatRupiah(o.nominal)}</td>
-                </tr>
-              ))
-            ) : (
-              <tr className="border border-black">
-                <td colSpan={6} className="border border-black px-3 py-8 text-center text-slate-500 italic">
-                  Tidak ada data pengeluaran pada periode {periodeLabel}.
-                </td>
+          {/* TABEL UTAMA PRINT */}
+          <table className="w-full border-collapse text-left text-xs mb-6">
+            <thead>
+              <tr className="bg-slate-50 border border-black">
+                <th className="border border-black px-3 py-2 font-bold text-center w-10">No</th>
+                <th className="border border-black px-3 py-2 font-bold">Kode</th>
+                <th className="border border-black px-3 py-2 font-bold">Tanggal</th>
+                <th className="border border-black px-3 py-2 font-bold">Kategori</th>
+                <th className="border border-black px-3 py-2 font-bold">Keterangan</th>
+                <th className="border border-black px-3 py-2 font-bold text-right">Nominal</th>
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {items.length > 0 ? (
+                items.map((o, idx) => (
+                  <tr key={o.id} className="border border-black">
+                    <td className="border border-black px-3 py-2 text-center">{idx + 1}</td>
+                    <td className="border border-black px-3 py-2 font-semibold">{o.kode || `#${o.id}`}</td>
+                    <td className="border border-black px-3 py-2">{formatTanggal(o.tanggal)}</td>
+                    <td className="border border-black px-3 py-2">{o.kategori}</td>
+                    <td className="border border-black px-3 py-2 break-words">{o.keterangan || '-'}</td>
+                    <td className="border border-black px-3 py-2 text-right">{formatRupiah(o.nominal)}</td>
+                  </tr>
+                ))
+              ) : (
+                <tr className="border border-black">
+                  <td colSpan={6} className="border border-black px-3 py-8 text-center text-slate-500 italic">
+                    Tidak ada data pengeluaran pada periode {periodeLabel}.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
 
-        {/* RINGKASAN TOTAL */}
-        <div className="flex justify-end mb-12">
-          <div className="w-1/2 border border-black text-xs">
-            <div className="flex justify-between border-b border-black px-4 py-2">
-              <span className="font-semibold">Total Pengeluaran</span>
-              <span className="font-semibold">{formatRupiah(totalPengeluaran)}</span>
-            </div>
-            <div className="flex justify-between bg-slate-50 px-4 py-2">
-              <span className="font-bold uppercase tracking-wide">Total Akhir</span>
-              <span className="font-extrabold">{formatRupiah(totalPengeluaran)}</span>
+          {/* RINGKASAN TOTAL */}
+          <div className="flex justify-end mb-12">
+            <div className="w-1/2 border border-black text-xs">
+              <div className="flex justify-between border-b border-black px-4 py-2">
+                <span className="font-semibold">Total Pengeluaran</span>
+                <span className="font-semibold">{formatRupiah(totalPengeluaran)}</span>
+              </div>
+              <div className="flex justify-between bg-slate-50 px-4 py-2">
+                <span className="font-bold uppercase tracking-wide">Total Akhir</span>
+                <span className="font-extrabold">{formatRupiah(totalPengeluaran)}</span>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* TANDA TANGAN */}
-        <div className="mt-16 flex justify-end pr-8">
-          <div className="text-center text-xs">
-            <p className="mb-1">Mengetahui,</p>
-            <p className="font-bold mb-16">Owner · RR Konveksi</p>
-            <p className="border-t border-black pt-1 font-semibold inline-block px-8">
-              Ryan
-            </p>
+          {/* TANDA TANGAN */}
+          <div className="mt-16 flex justify-end pr-8">
+            <div className="text-center text-xs">
+              <p className="mb-1">Mengetahui,</p>
+              <p className="font-bold mb-16">Owner · RR Konveksi</p>
+              <p className="border-t border-black pt-1 font-semibold inline-block px-8">
+                Ryan
+              </p>
+            </div>
           </div>
-        </div>
-      </div>
+        </div>,
+        document.body
+      )}
 
       {/* MODAL TAMBAH PENGELUARAN */}
       {modalOpen && (
