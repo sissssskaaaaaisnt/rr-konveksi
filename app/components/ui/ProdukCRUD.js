@@ -324,11 +324,11 @@ export default function ProdukCRUD({ role = 'admin' }) {
   return (
     <div className="w-full space-y-4">
       
-      {/* HEADER & FILTER (Disatukan dalam satu baris putih) */}
-      <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex flex-col lg:flex-row gap-3 items-center justify-between">
+      {/* HEADER & FILTER (Tanpa Background Kotak Putih) */}
+      <div className="flex flex-col lg:flex-row gap-3 items-center justify-between">
         
         {/* Tab Aktif / Arsip */}
-        <div className="flex bg-slate-100 p-1 rounded-lg w-full lg:w-auto shrink-0">
+        <div className="flex bg-slate-200/60 p-1 rounded-lg w-full lg:w-auto shrink-0">
           <button
             type="button"
             onClick={() => setViewTab('aktif')}
@@ -354,7 +354,7 @@ export default function ProdukCRUD({ role = 'admin' }) {
           <select
             value={kategoriFilter}
             onChange={(e) => setKategoriFilter(e.target.value)}
-            className="w-full sm:w-auto rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#014871]"
+            className="w-full sm:w-auto rounded-lg border border-slate-200 bg-transparent px-2 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#014871]"
           >
             <option value="all">Semua Kategori</option>
             {KATEGORI_LIST.map((kat) => (
@@ -369,7 +369,7 @@ export default function ProdukCRUD({ role = 'admin' }) {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari produk..."
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-2 text-xs text-slate-700 outline-none focus:border-[#014871]"
+              className="w-full rounded-lg border border-slate-200 bg-transparent py-1.5 pl-8 pr-2 text-xs text-slate-700 outline-none focus:border-[#014871]"
             />
           </div>
         </div>
@@ -393,11 +393,11 @@ export default function ProdukCRUD({ role = 'admin' }) {
 
       {/* KATALOG GRID */}
       {isLoading ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-xs font-medium text-slate-500">
+        <div className="p-8 text-center text-xs font-medium text-slate-500">
           Memuat katalog dari database...
         </div>
       ) : filteredProducts.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-12 text-center">
+        <div className="p-12 text-center">
           <Package className="mx-auto h-8 w-8 text-slate-300 mb-2" />
           <p className="text-xs font-medium text-slate-500">
             {viewTab === 'arsip' ? 'Belum ada produk di arsip.' : 'Belum ada produk aktif.'}
