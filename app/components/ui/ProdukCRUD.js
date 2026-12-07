@@ -325,15 +325,17 @@ export default function ProdukCRUD({ role = 'admin' }) {
     <div className="w-full space-y-4">
       
       {/* HEADER & FILTER (Tanpa Background Kotak Putih) */}
-      <div className="flex flex-col lg:flex-row gap-3 items-center justify-between">
+      <div className="flex flex-col lg:flex-row gap-3 items-center justify-between border-b border-slate-200 pb-3">
         
         {/* Tab Aktif / Arsip */}
-        <div className="flex gap-2 w-full lg:w-auto shrink-0 border-b border-slate-200 pb-2">
+        <div className="flex gap-2 w-full lg:w-auto shrink-0">
           <button
             type="button"
             onClick={() => setViewTab('aktif')}
-            className={`flex-1 lg:flex-none px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${
-              viewTab === 'aktif' ? 'bg-white text-[#014871] shadow-sm' : 'text-slate-500 hover:text-slate-700'
+            className={`flex-1 lg:flex-none px-4 py-1.5 text-xs font-semibold transition-all border-b-2 ${
+              viewTab === 'aktif' 
+                ? 'text-[#014871] border-[#014871]' 
+                : 'text-slate-500 border-transparent hover:text-slate-700'
             }`}
           >
             Aktif ({aktifCount})
@@ -341,8 +343,10 @@ export default function ProdukCRUD({ role = 'admin' }) {
           <button
             type="button"
             onClick={() => setViewTab('arsip')}
-            className={`flex-1 lg:flex-none px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${
-              viewTab === 'arsip' ? 'bg-white text-[#014871] shadow-sm' : 'text-slate-500 hover:text-slate-700'
+            className={`flex-1 lg:flex-none px-4 py-1.5 text-xs font-semibold transition-all border-b-2 ${
+              viewTab === 'arsip' 
+                ? 'text-[#014871] border-[#014871]' 
+                : 'text-slate-500 border-transparent hover:text-slate-700'
             }`}
           >
             Arsip ({arsipCount})
