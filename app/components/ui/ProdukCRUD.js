@@ -324,18 +324,15 @@ export default function ProdukCRUD({ role = 'admin' }) {
   return (
     <div className="w-full space-y-4">
       
-      {/* HEADER & TAB (Disatukan) */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-        <div>
-          <h1 className="text-lg font-bold text-slate-900">Katalog Produk</h1>
-          <p className="text-[11px] text-slate-500 mt-0.5">Kelola daftar produk, harga, dan ketersediaan katalog.</p>
-        </div>
-
-        <div className="flex bg-slate-100 p-1 rounded-lg w-full sm:w-auto">
+      {/* HEADER & FILTER (Disatukan dalam satu baris putih) */}
+      <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex flex-col lg:flex-row gap-3 items-center justify-between">
+        
+        {/* Tab Aktif / Arsip */}
+        <div className="flex bg-slate-100 p-1 rounded-lg w-full lg:w-auto shrink-0">
           <button
             type="button"
             onClick={() => setViewTab('aktif')}
-            className={`flex-1 sm:flex-none px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${
+            className={`flex-1 lg:flex-none px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${
               viewTab === 'aktif' ? 'bg-white text-[#014871] shadow-sm' : 'text-slate-500 hover:text-slate-700'
             }`}
           >
@@ -344,22 +341,20 @@ export default function ProdukCRUD({ role = 'admin' }) {
           <button
             type="button"
             onClick={() => setViewTab('arsip')}
-            className={`flex-1 sm:flex-none px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${
+            className={`flex-1 lg:flex-none px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${
               viewTab === 'arsip' ? 'bg-white text-[#014871] shadow-sm' : 'text-slate-500 hover:text-slate-700'
             }`}
           >
             Arsip ({arsipCount})
           </button>
         </div>
-      </div>
 
-      {/* FILTER & ACTION BAR */}
-      <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-3 items-center justify-between">
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+        {/* Filter Kategori & Search */}
+        <div className="flex flex-col sm:flex-row items-center gap-2 w-full lg:w-auto">
           <select
             value={kategoriFilter}
             onChange={(e) => setKategoriFilter(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#014871]"
+            className="w-full sm:w-auto rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#014871]"
           >
             <option value="all">Semua Kategori</option>
             {KATEGORI_LIST.map((kat) => (
@@ -379,10 +374,11 @@ export default function ProdukCRUD({ role = 'admin' }) {
           </div>
         </div>
         
+        {/* Tombol Tambah */}
         <button
           type="button"
           onClick={openAddModal}
-          className="shrink-0 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#014871] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#2c6a8a] transition"
+          className="shrink-0 w-full lg:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#014871] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#2c6a8a] transition"
         >
           <Plus className="h-3.5 w-3.5" /> Tambah Produk
         </button>

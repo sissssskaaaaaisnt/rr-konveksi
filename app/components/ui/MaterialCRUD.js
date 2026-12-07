@@ -328,44 +328,33 @@ export default function MaterialCRUD({ role = 'admin' }) {
   return (
     <div className="w-full space-y-4">
       
-      {/* HEADER & TAB (Disatukan) */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-        <div>
-          <h1 className="text-lg font-bold text-slate-900">
-            Katalog Material
-          </h1>
-          <p className="text-[11px] text-slate-500 mt-0.5">
-            Kelola daftar bahan/material untuk produksi
-          </p>
+      {/* HEADER, TAB, SEARCH, & ACTION (Disatukan dalam satu kotak putih) */}
+      <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex flex-col lg:flex-row gap-3 items-center justify-between">
+        
+        {/* Tab Aktif / Arsip */}
+        <div className="flex bg-slate-100 p-1 rounded-lg w-full lg:w-auto shrink-0">
+          <button
+            type="button"
+            onClick={() => setViewTab('aktif')}
+            className={`flex-1 lg:flex-none px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${
+              viewTab === 'aktif' ? 'bg-white text-[#014871] shadow-sm' : 'text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            Aktif ({aktifCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewTab('arsip')}
+            className={`flex-1 lg:flex-none px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${
+              viewTab === 'arsip' ? 'bg-white text-[#014871] shadow-sm' : 'text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            Arsip ({arsipCount})
+          </button>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
-          <div className="flex bg-slate-100 p-1 rounded-lg w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={() => setViewTab('aktif')}
-              className={`flex-1 sm:flex-none px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${
-                viewTab === 'aktif' ? 'bg-white text-[#014871] shadow-sm' : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              Aktif ({aktifCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewTab('arsip')}
-              className={`flex-1 sm:flex-none px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${
-                viewTab === 'arsip' ? 'bg-white text-[#014871] shadow-sm' : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              Arsip ({arsipCount})
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* FILTER & ACTION BAR */}
-      <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-3 items-center justify-between">
-        <div className="relative w-full sm:w-64">
+        {/* Search */}
+        <div className="relative w-full lg:w-64">
           <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           <input
             type="search"
@@ -375,10 +364,12 @@ export default function MaterialCRUD({ role = 'admin' }) {
             className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-2 text-xs text-slate-700 outline-none focus:border-[#014871]"
           />
         </div>
+
+        {/* Tombol Tambah */}
         <button
           type="button"
           onClick={handleTambah}
-          className="shrink-0 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#014871] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#2c6a8a] transition"
+          className="shrink-0 w-full lg:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#014871] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#2c6a8a] transition"
         >
           <Plus className="h-3.5 w-3.5" /> Tambah Material
         </button>
@@ -490,7 +481,7 @@ export default function MaterialCRUD({ role = 'admin' }) {
           />
 
           <div className="relative z-10 max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl flex flex-col">
-            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 sticky top-0 bg-white z-10">
               <h3 className="text-sm font-bold text-slate-900">
                 {editingItem ? 'Edit Material' : 'Tambah Material'}
               </h3>
