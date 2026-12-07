@@ -438,98 +438,93 @@ export default function AdminLaporanPage() {
       </div>
 
       {/* VERSI CETAK / PRINT */}
-      <div className="print-report hidden text-black">
-        <div className="border-b-2 border-black pb-3 text-center">
-          <p className="text-xs font-bold uppercase tracking-widest">RR Konveksi</p>
-          <h1 className="mt-1 text-xl font-extrabold uppercase tracking-wide">
-            Laporan Pengeluaran Bahan Produksi
-          </h1>
-          <p className="mt-1 text-xs">
-            Jl. Raya Telang, Bangkalan, Madura · WA: 0852-3140-4820
-          </p>
-        </div>
-
-        <div className="mt-4 mb-4 flex justify-between text-xs">
+      <div className="print-report hidden text-black font-sans">
+        {/* HEADER */}
+        <div className="flex justify-between items-start border-b-2 border-black pb-4 mb-4">
           <div>
-            <p>
-              <strong>Periode:</strong> {periodeLabel}
-            </p>
-            <p className="mt-0.5">
-              <strong>Kelompok:</strong> Bahan Produksi (Admin)
+            <p className="text-sm font-bold uppercase tracking-wider text-slate-600">RR KONVEKSI · ADMIN</p>
+            <h1 className="mt-1 text-2xl font-extrabold uppercase tracking-tight text-black">
+              Laporan Pengeluaran Bahan
+            </h1>
+            <p className="mt-1 text-xs text-slate-700">
+              Jl. Raya Telang, Bangkalan, Madura · WA: 0852-3140-4820
             </p>
           </div>
           <div className="text-right">
-            <p>
-              <strong>Tanggal Cetak:</strong>{' '}
-              {new Date().toLocaleDateString('id-ID', {
-                day: '2-digit',
-                month: 'long',
-                year: 'numeric',
-              })}
-            </p>
-            <p className="mt-0.5">
-              <strong>Total Transaksi:</strong> {items.length} transaksi
-            </p>
+            <div className="text-3xl font-extrabold text-[#014871] tracking-tighter">RR</div>
+            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Konveksi</p>
           </div>
         </div>
 
-        <table className="w-full border-collapse text-left text-xs">
+        {/* INFO LAPORAN */}
+        <div className="mb-6 flex justify-between text-xs text-slate-800">
+          <div className="space-y-1">
+            <p><span className="inline-block w-24 font-semibold">Periode</span>: {periodeLabel}</p>
+            <p><span className="inline-block w-24 font-semibold">Kelompok</span>: Bahan Produksi (Admin)</p>
+            <p><span className="inline-block w-24 font-semibold">Total Transaksi</span>: {items.length} transaksi</p>
+          </div>
+          <div className="space-y-1 text-right">
+            <p><span className="font-semibold">Tanggal Cetak</span>: {new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+            <p><span className="font-semibold">Dicetak Oleh</span>: {user?.nama || 'Admin'}</p>
+          </div>
+        </div>
+
+        {/* TABEL UTAMA */}
+        <table className="w-full border-collapse text-left text-xs mb-6">
           <thead>
-            <tr className="bg-slate-100">
-              <th className="w-10 border border-black px-2 py-2 text-center font-bold">No</th>
-              <th className="border border-black px-2 py-2 font-bold">Kode</th>
-              <th className="border border-black px-2 py-2 font-bold">Tanggal</th>
-              <th className="border border-black px-2 py-2 font-bold">Kategori</th>
-              <th className="border border-black px-2 py-2 font-bold">Keterangan</th>
-              <th className="border border-black px-2 py-2 text-right font-bold">Nominal</th>
+            <tr className="bg-slate-50 border border-black">
+              <th className="border border-black px-3 py-2 font-bold text-center w-10">No</th>
+              <th className="border border-black px-3 py-2 font-bold">Kode</th>
+              <th className="border border-black px-3 py-2 font-bold">Tanggal</th>
+              <th className="border border-black px-3 py-2 font-bold">Kategori</th>
+              <th className="border border-black px-3 py-2 font-bold">Keterangan</th>
+              <th className="border border-black px-3 py-2 font-bold text-right">Nominal</th>
             </tr>
           </thead>
           <tbody>
             {items.length > 0 ? (
               items.map((o, idx) => (
-                <tr key={o.id}>
-                  <td className="border border-black px-2 py-1.5 text-center">{idx + 1}</td>
-                  <td className="border border-black px-2 py-1.5 font-semibold">
-                    {o.kode || `#${o.id}`}
-                  </td>
-                  <td className="border border-black px-2 py-1.5">{formatTanggal(o.tanggal)}</td>
-                  <td className="border border-black px-2 py-1.5">{o.kategori}</td>
-                  <td className="border border-black px-2 py-1.5">{o.keterangan || '-'}</td>
-                  <td className="border border-black px-2 py-1.5 text-right">
-                    {formatRupiah(o.nominal)}
-                  </td>
+                <tr key={o.id} className="border border-black">
+                  <td className="border border-black px-3 py-2 text-center">{idx + 1}</td>
+                  <td className="border border-black px-3 py-2 font-semibold">{o.kode || `#${o.id}`}</td>
+                  <td className="border border-black px-3 py-2">{formatTanggal(o.tanggal)}</td>
+                  <td className="border border-black px-3 py-2">{o.kategori}</td>
+                  <td className="border border-black px-3 py-2">{o.keterangan || '-'}</td>
+                  <td className="border border-black px-3 py-2 text-right">{formatRupiah(o.nominal)}</td>
                 </tr>
               ))
             ) : (
-              <tr>
-                <td colSpan={6} className="border border-black px-3 py-6 text-center">
+              <tr className="border border-black">
+                <td colSpan={6} className="border border-black px-3 py-8 text-center text-slate-500 italic">
                   Tidak ada data pengeluaran pada periode {periodeLabel}.
                 </td>
               </tr>
             )}
           </tbody>
-          <tfoot>
-            <tr className="bg-slate-100 font-bold">
-              <td colSpan={5} className="border border-black px-2 py-2 text-right">
-                TOTAL ({periodeLabel.toUpperCase()})
-              </td>
-              <td className="border border-black px-2 py-2 text-right">
-                {formatRupiah(totalPengeluaran)}
-              </td>
-            </tr>
-          </tfoot>
         </table>
 
-        <div className="mt-12 flex justify-between px-4 text-xs">
-          <div className="text-center">
-            <p>Dibuat Oleh,</p>
-            <div className="h-16" />
-            <p className="border-t border-black px-6 pt-1 font-semibold">Admin</p>
+        {/* RINGKASAN TOTAL */}
+        <div className="flex justify-end mb-12">
+          <div className="w-1/2 border border-black text-xs">
+            <div className="flex justify-between border-b border-black px-4 py-2">
+              <span className="font-semibold">Total Pengeluaran</span>
+              <span className="font-semibold">{formatRupiah(totalPengeluaran)}</span>
+            </div>
+            <div className="flex justify-between bg-slate-50 px-4 py-2">
+              <span className="font-bold uppercase tracking-wide">Total Akhir</span>
+              <span className="font-extrabold">{formatRupiah(totalPengeluaran)}</span>
+            </div>
           </div>
-          <div className="text-center">
-            <p>Disetujui Oleh,</p>
-            <div className="h-16" />
-            <p className="border-t border-black px-6 pt-1 font-semibold">Owner</p>
+        </div>
+
+        {/* TANDA TANGAN */}
+        <div className="mt-16 flex justify-end pr-8">
+          <div className="text-center text-xs">
+            <p className="mb-1">Mengetahui,</p>
+            <p className="font-bold mb-16">Owner · RR Konveksi</p>
+            <p className="border-t border-black pt-1 font-semibold inline-block px-8">
+              Ryan
+            </p>
           </div>
         </div>
       </div>
